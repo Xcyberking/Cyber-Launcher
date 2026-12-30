@@ -1158,6 +1158,8 @@ private fun HomeAppTile(
             builtInStyle = settings.builtInIconPack,
             customIconPath = customIconPath,
             badgeCount = badgeCount,
+            badgeColor = ColorUtils.parseHex(settings.badgeColorHex, Color(0xFFEF4444)),
+            useCustomGlyphIcons = settings.useCustomGlyphIcons,
             accentColor = accent
         )
         if (settings.showLabels) {
@@ -1199,12 +1201,24 @@ private fun HomeFolderTile(
             .clip(RoundedCornerShape(16.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
+        val folderBg = ColorUtils.parseHex(settings.folderBackgroundHex, Color(0xFF1C1F26)).copy(
+            alpha = when (settings.folderStyle) {
+                com.cyberos.launcher.core.model.FolderStyle.FROSTED_LIGHT -> 0.85f
+                com.cyberos.launcher.core.model.FolderStyle.AMOLED_MINIMAL -> 0.94f
+                else -> 0.72f
+            }
+        )
+        val folderBorder = when (settings.folderStyle) {
+            com.cyberos.launcher.core.model.FolderStyle.NEON_BORDER -> accent.copy(alpha = 0.75f)
+            com.cyberos.launcher.core.model.FolderStyle.FROSTED_LIGHT -> Color.White.copy(alpha = 0.75f)
+            else -> Color.White.copy(alpha = 0.16f)
+        }
         Box(
             modifier = Modifier
                 .size((settings.iconSizeDp * settings.iconScale).coerceIn(44f, 68f).dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(Color(0x991C1F26))
-                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
+                .background(folderBg)
+                .border(1.dp, folderBorder, RoundedCornerShape(18.dp))
                 .padding(5.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -1261,15 +1275,29 @@ private fun HomeDockBar(
     onLongPressApp: (HomeItemEntity, AppInfo) -> Unit,
     onOpenDrawer: () -> Unit
 ) {
+    val dockBg = when (settings.dockStyle) {
+        com.cyberos.launcher.core.model.DockStyle.TRANSPARENT -> Color.Transparent
+        com.cyberos.launcher.core.model.DockStyle.FROSTED_LIGHT -> Color.White.copy(alpha = 0.82f)
+        com.cyberos.launcher.core.model.DockStyle.PASTEL_PILL -> ColorUtils.parseHex(settings.dockBackgroundHex, Color(0xFFECEEFF)).copy(alpha = 0.88f)
+        com.cyberos.launcher.core.model.DockStyle.AMOLED_FLAT -> Color.Black.copy(alpha = 0.94f)
+        else -> ColorUtils.parseHex(settings.dockBackgroundHex, Color(0xFF0B111E)).copy(alpha = 0.78f)
+    }
+    val dockBorder = when (settings.dockStyle) {
+        com.cyberos.launcher.core.model.DockStyle.TRANSPARENT -> Color.Transparent
+        com.cyberos.launcher.core.model.DockStyle.NEON_PILL -> accent.copy(alpha = 0.75f)
+        com.cyberos.launcher.core.model.DockStyle.FROSTED_LIGHT -> Color.White.copy(alpha = 0.85f)
+        else -> Color.White.copy(alpha = 0.14f)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(if (settings.showDockBackground) Color(0xA60B111E) else Color.Transparent)
+            .background(if (settings.showDockBackground) dockBg else Color.Transparent)
             .then(
-                if (settings.showDockBackground) Modifier.border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(28.dp))
-                else Modifier
+                if (settings.showDockBackground && settings.dockStyle != com.cyberos.launcher.core.model.DockStyle.TRANSPARENT) {
+                    Modifier.border(if (settings.dockStyle == com.cyberos.launcher.core.model.DockStyle.NEON_PILL) 1.5.dp else 1.dp, dockBorder, RoundedCornerShape(28.dp))
+                } else Modifier
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -1295,6 +1323,8 @@ private fun HomeDockBar(
                         builtInStyle = settings.builtInIconPack,
                         customIconPath = customIconPaths[app.componentKey],
                         badgeCount = if (settings.showNotificationBadges) badgeCounts[app.packageName] ?: 0 else 0,
+                        badgeColor = ColorUtils.parseHex(settings.badgeColorHex, Color(0xFFEF4444)),
+                        useCustomGlyphIcons = settings.useCustomGlyphIcons,
                         accentColor = accent
                     )
                 }

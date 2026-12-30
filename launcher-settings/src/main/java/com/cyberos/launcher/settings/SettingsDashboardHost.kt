@@ -140,7 +140,7 @@ fun SettingsDashboardHost(
                 WidgetStudioScreen(settings, database, backOrClose)
             }
             composable("themes") {
-                ThemeStudioScreen(settings, database, prefs, backOrClose)
+                ThemeStudioScreen(settings, appRepository, database, prefs, backOrClose)
             }
             composable("icons") {
                 IconStudioScreen(settings, appRepository, iconPackManager, database, prefs, backOrClose)
@@ -253,7 +253,7 @@ private fun SettingsDashboardMain(
             CyberSectionCard("Data & About") {
                 SettingsNavRow(Icons.Rounded.SystemUpdate, "Check for Updates", "Direct in-app update from GitHub Releases", "AUTO") { onNavigate("about") }
                 SettingsNavRow(Icons.Rounded.Backup, "Backup & Restore", "Local JSON export, import & reset") { onNavigate("backup") }
-                SettingsNavRow(Icons.Rounded.Info, "About CYBER OS", "v4.0.0 • Open Source MIT • Android ${metrics.androidVersion}") { onNavigate("about") }
+                SettingsNavRow(Icons.Rounded.Info, "About CYBER OS", "v5.0.0 • Open Source MIT • Android ${metrics.androidVersion}") { onNavigate("about") }
             }
         }
     }
@@ -747,8 +747,8 @@ private fun AboutCyberOsScreen(deviceMetricsProvider: DeviceMetricsProvider, onB
     val metrics = remember { deviceMetricsProvider.readMetrics() }
     val currentVersion = remember {
         runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "4.0.0"
-        }.getOrDefault("4.0.0")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "5.0.0"
+        }.getOrDefault("5.0.0")
     }
     var checking by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("Tap below to check GitHub Releases for a newer version.") }

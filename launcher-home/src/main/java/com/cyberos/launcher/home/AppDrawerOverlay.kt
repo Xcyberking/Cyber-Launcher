@@ -340,6 +340,8 @@ fun AppDrawerOverlay(
                             builtInStyle = settings.builtInIconPack,
                             customIconPath = customIconPaths[app.componentKey],
                             badgeCount = if (settings.showNotificationBadges) badgeCounts[app.packageName] ?: 0 else 0,
+                            badgeColor = ColorUtils.parseHex(settings.badgeColorHex, Color(0xFFEF4444)),
+                            useCustomGlyphIcons = settings.useCustomGlyphIcons,
                             accentColor = accent
                         )
                         if (settings.drawerShowLabels) {

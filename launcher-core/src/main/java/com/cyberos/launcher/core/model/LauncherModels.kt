@@ -59,12 +59,65 @@ enum class HomeItemType {
 @Serializable
 enum class BuiltInIconPackStyle(val label: String, val subtitle: String) {
     SYSTEM("System Default", "Original app icons with custom shape"),
-    IOS_DARK_GLASS("iOS Dark Glass", "Deep obsidian glass tiles with subtle rim"),
-    RAINBOW_DARK("Dark Rainbow", "AMOLED dark icons with vivid rainbow borders"),
-    MONOCHROME("Minimal Mono", "Clean grayscale monochrome aesthetic"),
-    PASTEL_GLASS("Pastel Glass", "Soft periwinkle & lavender frosted glass"),
-    SAGE_MINT("Sage Mint", "Calm botanical sage green & mint tint"),
-    NEON_CYBER("Cyber Neon", "Glowing electric blue rim on pure black")
+    IOS_DARK_GLASS("iOS Dark Glass", "Dark charcoal squircles with glass reflection & real glyphs"),
+    RAINBOW_DARK("Dark Rainbow", "AMOLED black icons with vivid neon rainbow borders"),
+    MONOCHROME("Minimal Mono", "Clean high-contrast monochrome vector glyphs"),
+    PASTEL_GLASS("Pastel Glass", "Soft pastel frosted plates with crisp glyphs"),
+    SAGE_MINT("Sage Mint", "Dark forest slate with mint green vector glyphs"),
+    NEON_CYBER("Cyber Neon", "Black icons with glowing electric blue borders"),
+    PURE_AMOLED("Pure AMOLED", "True #000000 black with razor-sharp white glyphs"),
+    NOTHING_DOTS("Nothing Dots", "Monochrome dot-matrix minimal glyphs")
+}
+
+@Serializable
+enum class DockStyle(val label: String) {
+    DARK_GLASS("Dark Glass"),
+    FROSTED_LIGHT("Frosted Light"),
+    NEON_PILL("Neon Pill"),
+    AMOLED_FLAT("Pure AMOLED"),
+    TRANSPARENT("Minimal Clear"),
+    PASTEL_PILL("Pastel Pill")
+}
+
+@Serializable
+enum class FolderStyle(val label: String) {
+    DARK_GLASS("Dark Glass"),
+    FROSTED_LIGHT("Frosted Light"),
+    NEON_BORDER("Neon Border"),
+    AMOLED_MINIMAL("Pure AMOLED"),
+    PASTEL_SOFT("Pastel Soft")
+}
+
+@Serializable
+enum class WidgetDesignStyle(val label: String) {
+    DARK_GLASS("Dark Glass"),
+    NEON_GLOW("Neon Glow"),
+    AMOLED("AMOLED"),
+    FROSTED_GLASS("Frosted Glass"),
+    GRADIENT("Gradient"),
+    MINIMAL("Minimal"),
+    CYBER_DASHBOARD("Cyber Dashboard")
+}
+
+@Serializable
+enum class SearchBarStyle(val label: String) {
+    GLASS_PILL("Glass Pill"),
+    NEON_OUTLINE("Neon Outline"),
+    LIGHT_FROST("Light Frost"),
+    AMOLED_FLAT("Pure AMOLED"),
+    MINIMAL("Minimal")
+}
+
+@Serializable
+enum class ThemeLayoutTemplate(val label: String) {
+    CYBER_DASHBOARD("Cyber Dashboard"),
+    IOS_DARK_GLASS("iOS Dark Glass"),
+    MINIMAL_WHITE("Minimal White"),
+    PASTEL_SOFT("Pastel Soft"),
+    SAGE_BOTANICAL("Sage Botanical"),
+    DARK_RAINBOW("Dark Rainbow"),
+    NOTHING_DOTS("Nothing Dots"),
+    CLASSIC_GRID("Classic Grid")
 }
 
 @Serializable
@@ -269,6 +322,18 @@ data class LauncherSettings(
     val accentHex: String = "#2563EB",
     val autoDarkStartHour: Int = 19,
     val autoDarkEndHour: Int = 7,
+    val dockStyle: DockStyle = DockStyle.DARK_GLASS,
+    val folderStyle: FolderStyle = FolderStyle.DARK_GLASS,
+    val widgetDesignStyle: WidgetDesignStyle = WidgetDesignStyle.DARK_GLASS,
+    val searchBarStyle: SearchBarStyle = SearchBarStyle.GLASS_PILL,
+    val badgeColorHex: String = "#EF4444",
+    val dockBackgroundHex: String = "#0B111E",
+    val folderBackgroundHex: String = "#141822",
+    val widgetBackgroundHex: String = "#0E131D",
+    val widgetBorderHex: String = "#33FFFFFF",
+    val lineSpacingScale: Float = 1.0f,
+    val useCustomGlyphIcons: Boolean = true,
+    val favoriteThemeIdsJson: String = "[]",
 
     // Icons
     val iconShape: IconShape = IconShape.SQUIRCLE,

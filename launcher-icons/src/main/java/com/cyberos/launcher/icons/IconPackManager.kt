@@ -12,6 +12,7 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.util.Xml
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,12 +24,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -245,37 +248,48 @@ fun CyberAppIcon(
     builtInStyle: BuiltInIconPackStyle = BuiltInIconPackStyle.IOS_DARK_GLASS,
     customIconPath: String? = null,
     badgeCount: Int = 0,
+    badgeColor: Color = Color(0xFFEF4444),
+    useCustomGlyphIcons: Boolean = true,
     accentColor: Color = Color(0xFF2563EB),
     modifier: Modifier = Modifier
 ) {
     val shape = remember(iconShape) { IconPackManager.shapeFor(iconShape) }
-    val bitmap = remember(app.componentKey, iconPackPackage, customIconPath, app.icon) {
-        if (iconPackManager != null) {
-            iconPackManager.resolveIconBitmap(app, iconPackPackage, customIconPath)
-        } else {
-            app.icon?.let { IconPackManager.drawableToBitmap(it) }
-        }
+    val resolvedGlyph = remember(app.packageName, app.label, useCustomGlyphIcons, builtInStyle, customIconPath, iconPackPackage) {
+        if (useCustomGlyphIcons && builtInStyle != BuiltInIconPackStyle.SYSTEM && customIconPath.isNullOrBlank() && iconPackPackage.isBlank()) {
+            RealIconGlyphEngine.resolveGlyph(app.packageName, app.label)
+        } else null
+    }
+    val bitmap = remember(app.componentKey, iconPackPackage, customIconPath, app.icon, resolvedGlyph) {
+        if (resolvedGlyph != null) null
+        else if (iconPackManager != null) iconPackManager.resolveIconBitmap(app, iconPackPackage, customIconPath)
+        else app.icon?.let { IconPackManager.drawableToBitmap(it) }
     }
 
-    val backgroundBrush = remember(builtInStyle, accentColor) {
+    val backgroundBrush = remember(builtInStyle, accentColor, resolvedGlyph) {
         when (builtInStyle) {
             BuiltInIconPackStyle.IOS_DARK_GLASS -> Brush.verticalGradient(
-                listOf(Color(0xFF262A33), Color(0xFF101216), Color(0xFF07080A))
+                listOf(Color(0xFF262A34), Color(0xFF101217), Color(0xFF06070A))
             )
             BuiltInIconPackStyle.RAINBOW_DARK -> Brush.linearGradient(
-                listOf(Color(0xFF111114), Color(0xFF050507))
+                listOf(Color(0xFF121218), Color(0xFF030305))
             )
             BuiltInIconPackStyle.MONOCHROME -> Brush.verticalGradient(
-                listOf(Color(0xFF1F2229), Color(0xFF0D0F12))
+                listOf(Color(0xFF23262E), Color(0xFF0C0E12))
             )
-            BuiltInIconPackStyle.PASTEL_GLASS -> Brush.linearGradient(
-                listOf(Color(0xFFE0E7FF), Color(0xFFF5F3FF))
+            BuiltInIconPackStyle.PASTEL_GLASS -> Brush.verticalGradient(
+                listOf(resolvedGlyph?.pastelBg ?: Color(0xFFE0E7FF), Color(0xFFF8FAFC))
             )
             BuiltInIconPackStyle.SAGE_MINT -> Brush.linearGradient(
-                listOf(Color(0xFF1B2B22), Color(0xFF0F1914))
+                listOf(Color(0xFF1D2E25), Color(0xFF0D1611))
             )
             BuiltInIconPackStyle.NEON_CYBER -> Brush.linearGradient(
                 listOf(Color(0xFF06152D), Color(0xFF020612))
+            )
+            BuiltInIconPackStyle.PURE_AMOLED -> Brush.verticalGradient(
+                listOf(Color(0xFF000000), Color(0xFF000000))
+            )
+            BuiltInIconPackStyle.NOTHING_DOTS -> Brush.verticalGradient(
+                listOf(Color(0xFF121214), Color(0xFF070708))
             )
             BuiltInIconPackStyle.SYSTEM -> Brush.linearGradient(
                 listOf(Color(0xFF141B29), Color(0xFF0A0F1A))
@@ -287,30 +301,31 @@ fun CyberAppIcon(
         when (builtInStyle) {
             BuiltInIconPackStyle.RAINBOW_DARK -> Brush.sweepGradient(
                 listOf(
-                    Color(0xFFFF4D6D),
-                    Color(0xFFFFA500),
-                    Color(0xFFFACC15),
-                    Color(0xFF22C55E),
-                    Color(0xFF38BDF8),
-                    Color(0xFF6366F1),
-                    Color(0xFFD946EF),
-                    Color(0xFFFF4D6D)
+                    Color(0xFFFF4D6D), Color(0xFFFFA500), Color(0xFFFACC15),
+                    Color(0xFF22C55E), Color(0xFF38BDF8), Color(0xFF6366F1),
+                    Color(0xFFD946EF), Color(0xFFFF4D6D)
                 )
             )
             BuiltInIconPackStyle.IOS_DARK_GLASS -> Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f))
+                listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.06f))
             )
             BuiltInIconPackStyle.NEON_CYBER -> Brush.linearGradient(
-                listOf(accentColor, Color(0xFF38BDF8), accentColor.copy(alpha = 0.4f))
+                listOf(Color(0xFF38BDF8), accentColor, Color(0xFF60A5FA))
             )
             BuiltInIconPackStyle.SAGE_MINT -> Brush.verticalGradient(
-                listOf(Color(0xFF86EFAC).copy(alpha = 0.55f), Color(0xFF3F624D).copy(alpha = 0.35f))
+                listOf(Color(0xFF6EE7B7).copy(alpha = 0.65f), Color(0xFF3F624D).copy(alpha = 0.35f))
             )
             BuiltInIconPackStyle.PASTEL_GLASS -> Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.9f), Color(0xFF818CF8).copy(alpha = 0.4f))
+                listOf(Color.White.copy(alpha = 0.95f), Color(0xFFA5B4FC).copy(alpha = 0.5f))
             )
             BuiltInIconPackStyle.MONOCHROME -> Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f))
+                listOf(Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.06f))
+            )
+            BuiltInIconPackStyle.PURE_AMOLED -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.12f))
+            )
+            BuiltInIconPackStyle.NOTHING_DOTS -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f))
             )
             BuiltInIconPackStyle.SYSTEM -> Brush.verticalGradient(
                 listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)
@@ -320,28 +335,25 @@ fun CyberAppIcon(
 
     val colorFilter = remember(builtInStyle) {
         when (builtInStyle) {
-            BuiltInIconPackStyle.MONOCHROME -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-            BuiltInIconPackStyle.IOS_DARK_GLASS -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.88f) })
+            BuiltInIconPackStyle.MONOCHROME,
+            BuiltInIconPackStyle.PURE_AMOLED,
+            BuiltInIconPackStyle.NOTHING_DOTS -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+            BuiltInIconPackStyle.IOS_DARK_GLASS -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.86f) })
             else -> null
         }
     }
 
     val borderWidth = when (builtInStyle) {
         BuiltInIconPackStyle.RAINBOW_DARK -> 2.dp
-        BuiltInIconPackStyle.NEON_CYBER -> 1.5.dp
-        BuiltInIconPackStyle.IOS_DARK_GLASS, BuiltInIconPackStyle.SAGE_MINT -> 1.dp
-        else -> 0.75.dp
+        BuiltInIconPackStyle.NEON_CYBER -> 1.8.dp
+        BuiltInIconPackStyle.IOS_DARK_GLASS, BuiltInIconPackStyle.SAGE_MINT, BuiltInIconPackStyle.NOTHING_DOTS -> 1.dp
+        else -> 0.85.dp
     }
 
     val innerPadding = when {
         customIconPath != null || iconPackPackage.isNotBlank() -> 0.dp
         builtInStyle == BuiltInIconPackStyle.SYSTEM -> 0.dp
-        builtInStyle == BuiltInIconPackStyle.IOS_DARK_GLASS ||
-            builtInStyle == BuiltInIconPackStyle.RAINBOW_DARK ||
-            builtInStyle == BuiltInIconPackStyle.NEON_CYBER ||
-            builtInStyle == BuiltInIconPackStyle.SAGE_MINT -> (size * 0.14f)
-        builtInStyle == BuiltInIconPackStyle.PASTEL_GLASS -> (size * 0.12f)
-        else -> (size * 0.10f)
+        else -> (size * 0.14f)
     }
 
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
@@ -353,28 +365,70 @@ fun CyberAppIcon(
                 .border(borderWidth, borderBrush, shape),
             contentAlignment = Alignment.Center
         ) {
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = app.displayLabel,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = colorFilter,
+            // Subtle top glass reflection sheen for iOS Dark Glass & Pastel Glass
+            if (builtInStyle == BuiltInIconPackStyle.IOS_DARK_GLASS || builtInStyle == BuiltInIconPackStyle.PASTEL_GLASS) {
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .clip(if (innerPadding > 0.dp) RoundedCornerShape(percent = 24) else shape)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = if (builtInStyle == BuiltInIconPackStyle.PASTEL_GLASS) 0.35f else 0.14f),
+                                0.45f to Color.Transparent
+                            )
+                        )
                 )
-            } else {
-                Text(
-                    text = app.displayLabel.take(2).uppercase(),
-                    color = accentColor,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = (size.value * 0.34f).sp
-                )
+            }
+
+            // Nothing-inspired dot-matrix canvas backdrop
+            if (builtInStyle == BuiltInIconPackStyle.NOTHING_DOTS) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val step = this.size.minDimension / 6f
+                    var y = step / 2f
+                    while (y < this.size.height) {
+                        var x = step / 2f
+                        while (x < this.size.width) {
+                            drawCircle(Color.White.copy(alpha = 0.14f), radius = 1.6f, center = Offset(x, y))
+                            x += step
+                        }
+                        y += step
+                    }
+                }
+            }
+
+            when {
+                resolvedGlyph != null -> {
+                    val tint = RealIconGlyphEngine.iconTintForStyle(builtInStyle, resolvedGlyph, accentColor)
+                    Icon(
+                        imageVector = resolvedGlyph.icon,
+                        contentDescription = app.displayLabel,
+                        tint = tint,
+                        modifier = Modifier.size(size * 0.50f)
+                    )
+                }
+                bitmap != null -> {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = app.displayLabel,
+                        contentScale = ContentScale.Crop,
+                        colorFilter = colorFilter,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .clip(if (innerPadding > 0.dp) RoundedCornerShape(percent = 24) else shape)
+                    )
+                }
+                else -> {
+                    Text(
+                        text = app.displayLabel.take(2).uppercase(),
+                        color = accentColor,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = (size.value * 0.34f).sp
+                    )
+                }
             }
         }
 
-        // Live Red Notification Badge Pill (iOS / Cyber style)
+        // Live Notification Badge Pill
         if (badgeCount > 0) {
             val badgeText = if (badgeCount > 99) "99+" else badgeCount.toString()
             Box(
@@ -382,7 +436,7 @@ fun CyberAppIcon(
                     .align(Alignment.TopEnd)
                     .offset(x = 5.dp, y = (-4).dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFEF4444))
+                    .background(badgeColor)
                     .border(1.2.dp, Color(0xFF0A0A0D), CircleShape)
                     .padding(horizontal = if (badgeText.length > 1) 5.dp else 4.dp, vertical = 1.dp),
                 contentAlignment = Alignment.Center

@@ -89,7 +89,13 @@ import com.cyberos.launcher.fonts.FontManager
 import com.cyberos.launcher.icons.CyberAppIcon
 import com.cyberos.launcher.icons.IconPackCatalog100
 import com.cyberos.launcher.icons.IconPackManager
+import androidx.compose.material.icons.rounded.Undo
+import com.cyberos.launcher.themes.CompleteThemeSpec
+import com.cyberos.launcher.themes.ThemeRegistry20
 import com.cyberos.launcher.themes.ThemeCatalog
+import androidx.compose.material.icons.rounded.Undo
+import com.cyberos.launcher.themes.CompleteThemeSpec
+import com.cyberos.launcher.themes.ThemeRegistry20
 import com.cyberos.launcher.themes.ThemeCatalog100
 import com.cyberos.launcher.themes.ThemeRepository
 import com.cyberos.launcher.wallpapers.OnlineWallpaperCatalog
@@ -103,6 +109,7 @@ import com.cyberos.launcher.widgets.WidgetStyleParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -136,6 +143,7 @@ private val completeThemeBundles = mapOf(
 @Composable
 fun ThemeStudioScreen(
     settings: LauncherSettings,
+    appRepository: AppRepository,
     database: CyberLauncherDatabase,
     prefs: LauncherPreferencesRepository,
     onBack: () -> Unit
@@ -145,80 +153,90 @@ fun ThemeStudioScreen(
     val themeRepo = remember { ThemeRepository(database) }
     val wpRepo = remember { WallpaperRepository(context, database) }
     var selectedCategory by remember { mutableStateOf("All") }
-    var customThemes by remember { mutableStateOf(emptyList<CyberThemeConfig>()) }
+    var rearrangeLayout by remember { mutableStateOf(true) }
+    var applyWallpaper by remember { mutableStateOf(true) }
+    var applyingId by remember { mutableStateOf<String?>(null) }
+    var previewSpec by remember { mutableStateOf<CompleteThemeSpec?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        customThemes = themeRepo.getAllThemes().filter { !it.isBuiltIn }
+    var hasRollback by remember { mutableStateOf(ThemeApplicationEngine.hasSnapshot(context)) }
+    val favoriteIds = remember(settings.favoriteThemeIdsJson) {
+        runCatching { kotlinx.serialization.json.Json.decodeFromString<List<String>>(settings.favoriteThemeIdsJson) }
+            .getOrDefault(emptyList())
     }
 
-    val filteredPacks = remember(selectedCategory) {
-        if (selectedCategory == "All") ThemeCatalog100.allPacks
-        else ThemeCatalog100.allPacks.filter { it.category.equals(selectedCategory, ignoreCase = true) }
-    }
-
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("Theme Store (${ThemeCatalog100.allPacks.size}+)", "Complete packs: Wallpaper + Icons + Font", onBack) }
-        item {
-            SettingsChipRow("Categories", ThemeCatalog100.categories, selectedCategory, { it }) { selectedCategory = it }
+    val categories = remember { listOf("All", "Favorites") + ThemeRegistry20.all20.map { it.category }.distinct() }
+    val displayed20 = remember(selectedCategory, favoriteIds) {
+        when (selectedCategory) {
+            "All" -> ThemeRegistry20.all20
+            "Favorites" -> ThemeRegistry20.all20.filter { it.id in favoriteIds }
+            else -> ThemeRegistry20.all20.filter { it.category.equals(selectedCategory, ignoreCase = true) }
         }
+    }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 84.dp)) {
+        item { StudioTopBar("Theme Engine (20 Complete)", "Transforms Home, Icons, Widgets, Dock & Fonts", onBack) }
         item {
-            CyberSectionCard("Mode & Accent") {
-                SettingsChipRow(
-                    title = "Theme Mode",
-                    items = ThemeMode.entries,
-                    selected = settings.themeMode,
-                    labelOf = { it.label },
-                    onSelect = { mode -> scope.launch { prefs.updateSettings { it.copy(themeMode = mode) } } }
+            CyberSectionCard("Apply Options & Rollback") {
+                SettingsToggleRow(
+                    title = "Rearrange Home Screen Layout",
+                    subtitle = "Keeps pinned Chrome shortcuts & third-party AppWidgets safe",
+                    checked = rearrangeLayout,
+                    onCheckedChange = { rearrangeLayout = it }
                 )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(ThemeCatalog.accentPalette) { hex ->
-                        AccentColorSwatch(hex, settings.accentHex.equals(hex, true)) {
-                            scope.launch { prefs.updateSettings { it.copy(accentHex = hex) } }
-                        }
+                SettingsToggleRow(
+                    title = "Apply Matching Wallpaper",
+                    subtitle = "Updates Home & Lock wallpaper via WallpaperManager",
+                    checked = applyWallpaper,
+                    onCheckedChange = { applyWallpaper = it }
+                )
+                if (hasRollback) {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                ThemeApplicationEngine.resetToPreviousTheme(context, database, prefs)
+                                    .onSuccess {
+                                        hasRollback = ThemeApplicationEngine.hasSnapshot(context)
+                                        Toast.makeText(context, "Reverted to previous theme!", Toast.LENGTH_SHORT).show()
+                                    }
+                                    .onFailure { Toast.makeText(context, it.message ?: "Reset failed", Toast.LENGTH_SHORT).show() }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+                    ) {
+                        Icon(Icons.Rounded.Undo, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Reset to Previous Theme")
                     }
                 }
             }
         }
         item {
-            Text(
-                text = "COMPLETE THEME PACKS (${filteredPacks.size})",
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-                modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp)
-            )
+            SettingsChipRow("Filter", categories, selectedCategory, { it }) { selectedCategory = it }
         }
-        items(filteredPacks.chunked(2)) { row ->
+        items(displayed20.chunked(2)) { row ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                row.forEach { pack ->
-                    val theme = pack.theme
-                    val wpPreset = remember(pack.wallpaperId) { WallpaperCatalog100.findById(pack.wallpaperId) }
-                    val fontPreset = remember(pack.fontName) {
-                        runCatching { FontPreset.valueOf(pack.fontName) }.getOrDefault(FontPreset.SPACE_GROTESK)
-                    }
-                    var previewBmp by remember(theme.id) { mutableStateOf<Bitmap?>(null) }
-                    LaunchedEffect(theme.id) {
+                row.forEach { spec ->
+                    val theme = spec.config
+                    val wpPreset = remember(spec.wallpaperId) { WallpaperCatalog100.findById(spec.wallpaperId) }
+                    var previewBmp by remember(spec.id) { mutableStateOf<Bitmap?>(null) }
+                    LaunchedEffect(spec.id) {
                         previewBmp = withContext(Dispatchers.Default) {
                             wpRepo.renderProceduralBitmap(wpPreset, 260, 460)
                         }
                     }
-                    val active = settings.activeThemeId == theme.id
-                    val themeFont = remember(fontPreset) { FontManager.resolveFontFamily(fontPreset) }
+                    val active = settings.activeThemeId == spec.id
+                    val isFav = spec.id in favoriteIds
+                    val themeFont = remember(spec.fontPreset) { FontManager.resolveFontFamily(spec.fontPreset) }
                     val accentColor = ColorUtils.parseHex(theme.primaryHex)
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(258.dp)
+                            .height(282.dp)
                             .clip(RoundedCornerShape(24.dp))
                             .background(ColorUtils.parseHex(theme.backgroundHex))
                             .border(
@@ -226,48 +244,83 @@ fun ThemeStudioScreen(
                                 color = if (active) accentColor else Color.White.copy(alpha = 0.14f),
                                 shape = RoundedCornerShape(24.dp)
                             )
-                            .clickable {
-                                scope.launch {
-                                    themeRepo.saveCustomTheme(theme)
-                                    prefs.updateSettings {
-                                        it.copy(
-                                            activeThemeId = theme.id,
-                                            accentHex = theme.primaryHex,
-                                            themeMode = theme.mode,
-                                            customIconStyleId = pack.iconStyleId,
-                                            fontPreset = fontPreset,
-                                            widgetFontPreset = fontPreset
-                                        )
-                                    }
-                                    wpRepo.applyPreset(wpPreset, WallpaperTarget.BOTH)
-                                    Toast.makeText(context, "Applied ${theme.name}!", Toast.LENGTH_SHORT).show()
-                                }
-                            }
+                            .clickable { previewSpec = spec }
                     ) {
                         previewBmp?.let {
-                            Image(it.asImageBitmap(), theme.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            Image(it.asImageBitmap(), spec.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         }
                         Box(
                             modifier = Modifier.fillMaxSize().background(
-                                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent, Color.Black.copy(alpha = 0.80f)))
+                                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Transparent, Color.Black.copy(alpha = 0.85f)))
                             )
                         )
+                        // Favorite toggle
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    val updated = if (isFav) favoriteIds - spec.id else favoriteIds + spec.id
+                                    prefs.updateSettings {
+                                        it.copy(favoriteThemeIdsJson = kotlinx.serialization.json.Json.encodeToString(updated))
+                                    }
+                                }
+                            },
+                            modifier = Modifier.align(Alignment.TopStart).padding(4.dp).size(32.dp)
+                        ) {
+                            Icon(
+                                if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = "Favorite",
+                                tint = if (isFav) Color(0xFFEF4444) else Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        // Status pill
                         Box(
                             modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(10.dp))
                                 .background(if (active) accentColor else Color.Black.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
-                            Text(if (active) "ACTIVE" else pack.category.uppercase(), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(if (active) "ACTIVE" else spec.category.uppercase(), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
+                        // Live clock preview
                         Column(
-                            modifier = Modifier.align(Alignment.TopCenter).padding(top = 34.dp),
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = 44.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text("12:04", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = themeFont)
-                            Text("CYBER OS", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp, fontFamily = themeFont, letterSpacing = 1.5.sp)
+                            Text(spec.layoutTemplate.label, color = Color.White.copy(alpha = 0.8f), fontSize = 9.sp, fontFamily = themeFont)
                         }
-                        Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp)) {
-                            Text(theme.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(fontPreset.label, color = Color.White.copy(alpha = 0.78f), fontSize = 9.5.sp, maxLines = 1)
+                        // Bottom info + 1-tap Apply
+                        Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(10.dp)) {
+                            Text(spec.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${spec.iconPack.label} • ${spec.fontPreset.label}", color = Color.White.copy(alpha = 0.78f), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(6.dp))
+                            Button(
+                                enabled = applyingId == null,
+                                onClick = {
+                                    applyingId = spec.id
+                                    scope.launch {
+                                        ThemeApplicationEngine.applyCompleteTheme(
+                                            context = context,
+                                            spec = spec,
+                                            database = database,
+                                            prefs = prefs,
+                                            appRepository = appRepository,
+                                            rearrangeHomeLayout = rearrangeLayout,
+                                            applyWallpaper = applyWallpaper
+                                        ).onSuccess {
+                                            hasRollback = true
+                                            Toast.makeText(context, "${spec.name} applied! Press Home to see it.", Toast.LENGTH_LONG).show()
+                                        }.onFailure {
+                                            Toast.makeText(context, "Error: ${it.message}", Toast.LENGTH_LONG).show()
+                                        }
+                                        applyingId = null
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                                contentPadding = PaddingValues(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().height(32.dp)
+                            ) {
+                                Text(if (applyingId == spec.id) "Applying..." else if (active) "Re-Apply" else "Apply Theme", fontSize = 11.sp, color = Color.White)
+                            }
                         }
                     }
                 }
@@ -276,21 +329,16 @@ fun ThemeStudioScreen(
         }
         item {
             CyberSectionCard("Create, Import & Export") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { showCreateDialog = true }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.Add, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Create")
+                        Text("Save Mine")
                     }
-                    OutlinedButton(onClick = { showImportDialog = true }, modifier = Modifier.weight(1f)) {
-                        Text("Import")
-                    }
+                    OutlinedButton(onClick = { showImportDialog = true }, modifier = Modifier.weight(1f)) { Text("Import") }
                     OutlinedButton(
                         onClick = {
-                            val current = customThemes.firstOrNull { it.id == settings.activeThemeId } ?: ThemeCatalog.cyberBlue
+                            val current = ThemeRegistry20.findById(settings.activeThemeId)?.config ?: ThemeCatalog.cyberBlue
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             cm.setPrimaryClip(ClipData.newPlainText("CyberTheme", themeRepo.exportThemeJson(current)))
                             Toast.makeText(context, "Theme JSON copied", Toast.LENGTH_SHORT).show()
@@ -302,13 +350,48 @@ fun ThemeStudioScreen(
         }
     }
 
+    // Preview Modal Dialog
+    previewSpec?.let { spec ->
+        AlertDialog(
+            onDismissRequest = { previewSpec = null },
+            title = { Text(spec.name, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Category: ${spec.category}")
+                    Text("Icon Pack: ${spec.iconPack.label} (${spec.iconShape.label})")
+                    Text("Font: ${spec.fontPreset.label}")
+                    Text("Widgets: ${spec.widgetDesignStyle.label}")
+                    Text("Dock: ${spec.dockStyle.label}")
+                    Text("Folders: ${spec.folderStyle.label}")
+                    Text("Search Bar: ${spec.searchBarStyle.label}")
+                    Text("Home Layout: ${spec.layoutTemplate.label}")
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val target = spec
+                    previewSpec = null
+                    scope.launch {
+                        ThemeApplicationEngine.applyCompleteTheme(
+                            context, target, database, prefs, appRepository, rearrangeLayout, applyWallpaper
+                        ).onSuccess {
+                            hasRollback = true
+                            Toast.makeText(context, "${target.name} applied!", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }) { Text("Apply Theme") }
+            },
+            dismissButton = { TextButton(onClick = { previewSpec = null }) { Text("Close") } }
+        )
+    }
+
     if (showCreateDialog) {
         var name by remember { mutableStateOf("My Cyber Theme") }
         var primaryHex by remember { mutableStateOf(settings.accentHex) }
         var bgHex by remember { mutableStateOf("#000000") }
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
-            title = { Text("Create Custom Theme") },
+            title = { Text("Save as My Theme") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Theme name") }, singleLine = true)
@@ -329,7 +412,6 @@ fun ThemeStudioScreen(
                     )
                     scope.launch {
                         themeRepo.saveCustomTheme(custom)
-                        customThemes = themeRepo.getAllThemes().filter { !it.isBuiltIn }
                         prefs.updateSettings { it.copy(activeThemeId = custom.id, accentHex = custom.primaryHex) }
                     }
                     showCreateDialog = false
@@ -344,16 +426,13 @@ fun ThemeStudioScreen(
         AlertDialog(
             onDismissRequest = { showImportDialog = false },
             title = { Text("Import Theme JSON") },
-            text = {
-                OutlinedTextField(value = raw, onValueChange = { raw = it }, label = { Text("Paste exported theme JSON") }, minLines = 4)
-            },
+            text = { OutlinedTextField(value = raw, onValueChange = { raw = it }, label = { Text("Paste exported theme JSON") }, minLines = 4) },
             confirmButton = {
                 Button(onClick = {
                     themeRepo.importThemeJson(raw)
                         .onSuccess { theme ->
                             scope.launch {
                                 themeRepo.saveCustomTheme(theme)
-                                customThemes = themeRepo.getAllThemes().filter { !it.isBuiltIn }
                                 prefs.updateSettings { it.copy(activeThemeId = theme.id, accentHex = theme.primaryHex) }
                                 Toast.makeText(context, "Imported ${theme.name}", Toast.LENGTH_SHORT).show()
                             }
