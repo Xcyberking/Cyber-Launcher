@@ -1,0 +1,629 @@
+package com.cyberos.launcher.settings
+
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.BatteryStd
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.FontDownload
+import androidx.compose.material.icons.rounded.Gesture
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.cyberos.launcher.backup.BackupManager
+import com.cyberos.launcher.core.apps.AppRepository
+import com.cyberos.launcher.core.db.CyberLauncherDatabase
+import com.cyberos.launcher.core.device.DeviceMetricsProvider
+import com.cyberos.launcher.core.model.AnimationStyle
+import com.cyberos.launcher.core.model.GestureAction
+import com.cyberos.launcher.core.model.LauncherSettings
+import com.cyberos.launcher.core.model.PageTransition
+import com.cyberos.launcher.core.prefs.LauncherPreferencesRepository
+import com.cyberos.launcher.core.security.BiometricHelper
+import com.cyberos.launcher.core.system.SystemActionsHelper
+import com.cyberos.launcher.gestures.CyberAccessibilityService
+import com.cyberos.launcher.icons.IconPackManager
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsDashboardHost(
+    startRoute: String = "dashboard",
+    settings: LauncherSettings,
+    appRepository: AppRepository,
+    database: CyberLauncherDatabase,
+    prefs: LauncherPreferencesRepository,
+    iconPackManager: IconPackManager,
+    deviceMetricsProvider: DeviceMetricsProvider,
+    onClose: () -> Unit
+) {
+    val navController = rememberNavController()
+    val backOrClose: () -> Unit = {
+        if (!navController.popBackStack()) onClose()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        NavHost(navController = navController, startDestination = startRoute) {
+            composable("dashboard") {
+                SettingsDashboardMain(
+                    settings = settings,
+                    deviceMetricsProvider = deviceMetricsProvider,
+                    onNavigate = { route -> navController.navigate(route) },
+                    onBack = onClose
+                )
+            }
+            composable("home") {
+                HomeSettingsScreen(settings, prefs, backOrClose)
+            }
+            composable("drawer") {
+                DrawerSettingsScreen(settings, prefs, backOrClose)
+            }
+            composable("widgets") {
+                WidgetStudioScreen(settings, database, backOrClose)
+            }
+            composable("themes") {
+                ThemeStudioScreen(settings, database, prefs, backOrClose)
+            }
+            composable("icons") {
+                IconStudioScreen(settings, appRepository, iconPackManager, database, prefs, backOrClose)
+            }
+            composable("fonts") {
+                FontStudioScreen(settings, prefs, backOrClose)
+            }
+            composable("wallpapers") {
+                WallpaperStudioScreen(settings, database, prefs, backOrClose)
+            }
+            composable("lockscreen") {
+                LockScreenStudioScreen(settings, prefs, backOrClose)
+            }
+            composable("gestures") {
+                GesturesSettingsScreen(settings, prefs, backOrClose)
+            }
+            composable("control_center") {
+                ControlCenterSettingsScreen(deviceMetricsProvider, backOrClose)
+            }
+            composable("animations") {
+                AnimationsSettingsScreen(settings, prefs, backOrClose)
+            }
+            composable("privacy") {
+                PrivacyCenterScreen(settings, appRepository, prefs, backOrClose)
+            }
+            composable("backup") {
+                BackupRestoreScreen(database, prefs, backOrClose)
+            }
+            composable("about") {
+                AboutCyberOsScreen(deviceMetricsProvider, backOrClose)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsDashboardMain(
+    settings: LauncherSettings,
+    deviceMetricsProvider: DeviceMetricsProvider,
+    onNavigate: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val metrics = remember { deviceMetricsProvider.readMetrics() }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("CYBER OS Settings", "Customize every pixel of your launcher", onBack) }
+
+        if (!metrics.isDefaultLauncher) {
+            item {
+                CyberSectionCard("Quick Setup") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Set as Default Launcher", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                            Text("Pressing Home will open CYBER OS", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = { SystemActionsHelper.openDefaultHomeChooser(context) }) { Text("Set") }
+                    }
+                }
+            }
+        }
+
+        item {
+            CyberSectionCard("Core Experience") {
+                SettingsNavRow(Icons.Rounded.Home, "Home Screen", "${settings.gridColumns}×${settings.gridRows} grid • ${settings.pageTransition.label} transition") { onNavigate("home") }
+                SettingsNavRow(Icons.Rounded.Apps, "App Drawer", "${settings.drawerColumns} cols • categories & search") { onNavigate("drawer") }
+                SettingsNavRow(Icons.Rounded.Widgets, "Widget Studio", "12 Cyber widgets + real AppWidgets", "LIVE") { onNavigate("widgets") }
+            }
+        }
+        item {
+            CyberSectionCard("Design Studios") {
+                SettingsNavRow(Icons.Rounded.Palette, "Themes", "AMOLED, Light, Dark, Glass & custom") { onNavigate("themes") }
+                SettingsNavRow(Icons.Rounded.GridView, "Icons", "${settings.iconShape.label} • packs & gallery icons") { onNavigate("icons") }
+                SettingsNavRow(Icons.Rounded.FontDownload, "Fonts", "${settings.fontPreset.label} • TTF/OTF import") { onNavigate("fonts") }
+                SettingsNavRow(Icons.Rounded.Wallpaper, "Wallpapers", "HD procedural, gradient, photo & live") { onNavigate("wallpapers") }
+                SettingsNavRow(Icons.Rounded.Lock, "Lock Screen Studio", "Previews & official system settings") { onNavigate("lockscreen") }
+            }
+        }
+        item {
+            CyberSectionCard("Controls & System") {
+                SettingsNavRow(Icons.Rounded.Gesture, "Gestures", "Double-tap lock, swipes & pinch") { onNavigate("gestures") }
+                SettingsNavRow(Icons.Rounded.Tune, "System Control Center", "Wi-Fi, Bluetooth, torch, battery & storage") { onNavigate("control_center") }
+                SettingsNavRow(Icons.Rounded.Animation, "Animations", "${settings.animationStyle.label} • speed & reduced motion") { onNavigate("animations") }
+                SettingsNavRow(Icons.Rounded.Security, "Privacy Center", "Hidden apps, biometrics & permissions") { onNavigate("privacy") }
+            }
+        }
+        item {
+            CyberSectionCard("Data & About") {
+                SettingsNavRow(Icons.Rounded.Backup, "Backup & Restore", "Local JSON export, import & reset") { onNavigate("backup") }
+                SettingsNavRow(Icons.Rounded.Info, "About CYBER OS", "v1.0.0 • Open Source MIT • Android ${metrics.androidVersion}") { onNavigate("about") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeSettingsScreen(settings: LauncherSettings, prefs: LauncherPreferencesRepository, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("Home Screen", "Grid, dock, labels & page transitions", onBack) }
+        item {
+            CyberSectionCard("Grid Layout") {
+                SettingsSliderRow("Grid Columns", "${settings.gridColumns}", settings.gridColumns.toFloat(), 3f..6f, 2) {
+                    val v = it.toInt(); scope.launch { prefs.updateSettings { s -> s.copy(gridColumns = v) } }
+                }
+                SettingsSliderRow("Grid Rows", "${settings.gridRows}", settings.gridRows.toFloat(), 4f..8f, 3) {
+                    val v = it.toInt(); scope.launch { prefs.updateSettings { s -> s.copy(gridRows = v) } }
+                }
+                SettingsSliderRow("Icon Size", "${settings.iconSizeDp.toInt()} dp", settings.iconSizeDp, 40f..68f) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(iconSizeDp = it) } }
+                }
+                SettingsToggleRow("Show App Labels", checked = settings.showLabels) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(showLabels = it) } }
+                }
+            }
+        }
+        item {
+            CyberSectionCard("Dock & Header") {
+                SettingsToggleRow("Show Dock", checked = settings.showDock) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(showDock = it) } }
+                }
+                SettingsToggleRow("Dock Glass Background", checked = settings.showDockBackground) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(showDockBackground = it) } }
+                }
+                SettingsSliderRow("Dock Icons", "${settings.dockColumns}", settings.dockColumns.toFloat(), 3f..6f, 2) {
+                    val v = it.toInt(); scope.launch { prefs.updateSettings { s -> s.copy(dockColumns = v) } }
+                }
+                SettingsToggleRow("Show Status Header", checked = settings.showStatusHeader) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(showStatusHeader = it) } }
+                }
+                SettingsToggleRow("Show Page Indicator", checked = settings.showPageIndicator) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(showPageIndicator = it) } }
+                }
+            }
+        }
+        item {
+            CyberSectionCard("Paging") {
+                SettingsToggleRow("Infinite Scroll Option", checked = settings.infiniteScroll) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(infiniteScroll = it) } }
+                }
+                SettingsChipRow("Page Transition", PageTransition.entries, settings.pageTransition, { it.label }) { t ->
+                    scope.launch { prefs.updateSettings { s -> s.copy(pageTransition = t) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerSettingsScreen(settings: LauncherSettings, prefs: LauncherPreferencesRepository, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("App Drawer", "Columns, categories, sorting & surface", onBack) }
+        item {
+            CyberSectionCard("Layout & Sorting") {
+                SettingsSliderRow("Drawer Columns", "${settings.drawerColumns}", settings.drawerColumns.toFloat(), 3f..6f, 2) {
+                    val v = it.toInt(); scope.launch { prefs.updateSettings { s -> s.copy(drawerColumns = v) } }
+                }
+                SettingsToggleRow("Show App Labels", checked = settings.drawerShowLabels) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(drawerShowLabels = it) } }
+                }
+                SettingsToggleRow("Show Category Tabs", checked = settings.drawerShowCategories) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(drawerShowCategories = it) } }
+                }
+                SettingsToggleRow("Show Recent & Frequent", checked = settings.drawerShowRecent) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(drawerShowRecent = it) } }
+                }
+                SettingsToggleRow("Sort A → Z", checked = settings.drawerSortAscending) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(drawerSortAscending = it) } }
+                }
+                SettingsToggleRow("Dark Drawer Surface", checked = settings.drawerDarkSurface) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(drawerDarkSurface = it) } }
+                }
+                SettingsToggleRow("Show Hidden Apps by Default", checked = settings.drawerShowHidden) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(drawerShowHidden = it) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GesturesSettingsScreen(settings: LauncherSettings, prefs: LauncherPreferencesRepository, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val a11yEnabled = CyberAccessibilityService.isEnabled(context)
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("Gestures", "Configurable swipes, taps & pinch", onBack) }
+        item {
+            HonestInfoBanner(
+                if (a11yEnabled) "CYBER OS Accessibility Service is ACTIVE. Double-tap lock screen, notification shade expansion, and power menu shortcuts are ready."
+                else "Enable CYBER OS Accessibility Service for double-tap lock screen, notification shade expansion, and power menu actions."
+            )
+            if (!a11yEnabled) {
+                Button(
+                    onClick = { SystemActionsHelper.openAccessibilitySettings(context) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                ) { Text("Open Accessibility Settings") }
+            }
+        }
+        item {
+            CyberSectionCard("Gesture Mappings") {
+                SettingsChipRow("Double Tap", GestureAction.entries, settings.doubleTapAction, { it.label }) { a ->
+                    scope.launch { prefs.updateSettings { s -> s.copy(doubleTapAction = a) } }
+                }
+                SettingsChipRow("Swipe Up", GestureAction.entries, settings.swipeUpAction, { it.label }) { a ->
+                    scope.launch { prefs.updateSettings { s -> s.copy(swipeUpAction = a) } }
+                }
+                SettingsChipRow("Swipe Down", GestureAction.entries, settings.swipeDownAction, { it.label }) { a ->
+                    scope.launch { prefs.updateSettings { s -> s.copy(swipeDownAction = a) } }
+                }
+                SettingsChipRow("Long Press Empty Space", GestureAction.entries, settings.longPressAction, { it.label }) { a ->
+                    scope.launch { prefs.updateSettings { s -> s.copy(longPressAction = a) } }
+                }
+                SettingsToggleRow("Gesture Animations", checked = settings.gestureAnimationEnabled) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(gestureAnimationEnabled = it) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ControlCenterSettingsScreen(deviceMetricsProvider: DeviceMetricsProvider, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val metrics = remember { deviceMetricsProvider.readMetrics() }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("System Control Center", "Official Android settings & hardware shortcuts", onBack) }
+        item {
+            CyberSectionCard("Connectivity & Display") {
+                SettingsNavRow(Icons.Rounded.Wifi, "Wi-Fi & Internet", "Official connectivity panel") { SystemActionsHelper.openWifiSettings(context) }
+                SettingsNavRow(Icons.Rounded.Bluetooth, "Bluetooth", "Paired devices & scanning") { SystemActionsHelper.openBluetoothSettings(context) }
+                SettingsNavRow(Icons.Rounded.Settings, "Airplane Mode", "Wireless radio settings") { SystemActionsHelper.openAirplaneSettings(context) }
+                SettingsNavRow(Icons.Rounded.Tune, "Display & Brightness", "Refresh rate, dark mode & brightness") { SystemActionsHelper.openDisplaySettings(context) }
+                SettingsNavRow(Icons.Rounded.Settings, "Sound & Volume", "Ringtones, media & Do Not Disturb") { SystemActionsHelper.openVolumePanel(context) }
+            }
+        }
+        item {
+            CyberSectionCard("Hardware & Diagnostics") {
+                SettingsNavRow(Icons.Rounded.BatteryStd, "Battery", "${metrics.batteryLevel}% • ${metrics.batteryTempC}°C") { SystemActionsHelper.openBatterySettings(context) }
+                SettingsNavRow(Icons.Rounded.Storage, "Storage", "${DeviceMetricsProvider.formatBytes(metrics.storageUsedBytes)} used of ${DeviceMetricsProvider.formatBytes(metrics.storageTotalBytes)}") { SystemActionsHelper.openStorageSettings(context) }
+                SettingsNavRow(Icons.Rounded.Info, "Device Info", "${metrics.manufacturer} ${metrics.model} • Android ${metrics.androidVersion}") { SystemActionsHelper.openDeviceInfo(context) }
+                SettingsNavRow(Icons.Rounded.Apps, "All Apps Settings", "Permissions & defaults") { SystemActionsHelper.openAppSettings(context) }
+            }
+        }
+        item {
+            HonestInfoBanner(
+                "CYBER OS respects Android 10–16 security rules. Ordinary launchers cannot directly reboot the phone without root/system signature. Use the optional Accessibility Power Menu shortcut for Lock & Restart."
+            )
+        }
+    }
+}
+
+@Composable
+private fun AnimationsSettingsScreen(settings: LauncherSettings, prefs: LauncherPreferencesRepository, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("Animation Engine", "Motion feel, speed & battery modes", onBack) }
+        item {
+            CyberSectionCard("Motion Style") {
+                SettingsChipRow("Animation Style", AnimationStyle.entries, settings.animationStyle, { it.label }) { st ->
+                    scope.launch { prefs.updateSettings { s -> s.copy(animationStyle = st) } }
+                }
+                SettingsSliderRow("Animation Speed", "${String.format("%.1f", settings.animationSpeed)}×", settings.animationSpeed, 0.5f..2.0f) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(animationSpeed = it) } }
+                }
+            }
+        }
+        item {
+            CyberSectionCard("Individual Animations") {
+                SettingsToggleRow("App Open / Close Animation", checked = settings.appOpenAnimation) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(appOpenAnimation = it) } }
+                }
+                SettingsToggleRow("Folder Opening Animation", checked = settings.folderOpenAnimation) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(folderOpenAnimation = it) } }
+                }
+                SettingsToggleRow("Widget Transitions", checked = settings.widgetTransitionAnimation) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(widgetTransitionAnimation = it) } }
+                }
+                SettingsToggleRow("Low-Performance Mode", "Reduces heavy blur and page effects for older phones", settings.lowPerformanceMode) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(lowPerformanceMode = it) } }
+                }
+                SettingsToggleRow("Reduced Motion", "Disables decorative transitions for accessibility", settings.reducedMotion) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(reducedMotion = it) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrivacyCenterScreen(
+    settings: LauncherSettings,
+    appRepository: AppRepository,
+    prefs: LauncherPreferencesRepository,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val apps by appRepository.apps.collectAsState()
+    var unlocked by remember { mutableStateOf(!settings.requireBiometricForPrivacy) }
+    val hiddenApps = remember(apps) { apps.filter { it.isHidden || it.isPrivate } }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("Privacy Center", "Hidden apps, biometric lock & permissions", onBack) }
+        item {
+            HonestInfoBanner(
+                "CYBER OS works offline, contains zero ads or tracking SDKs, and never reads personal messages, contacts, or credentials inside other applications."
+            )
+        }
+        item {
+            CyberSectionCard("Security Controls") {
+                SettingsToggleRow("Require Biometric for Privacy Center", checked = settings.requireBiometricForPrivacy) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(requireBiometricForPrivacy = it) } }
+                }
+                SettingsToggleRow("Hide Private Apps from Search", checked = settings.hidePrivateFromSearch) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(hidePrivateFromSearch = it) } }
+                }
+            }
+        }
+        if (!unlocked) {
+            item {
+                CyberSectionCard("Protected Vault") {
+                    Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+                        Spacer(Modifier.height(8.dp))
+                        Text("Verify identity to view hidden apps", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(10.dp))
+                        Button(onClick = {
+                            val activity = context as? FragmentActivity
+                            if (activity != null && BiometricHelper.canAuthenticate(activity)) {
+                                BiometricHelper.authenticate(
+                                    activity = activity,
+                                    onSuccess = { unlocked = true },
+                                    onError = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                                )
+                            } else {
+                                unlocked = true
+                            }
+                        }) { Text("Unlock with Biometrics") }
+                    }
+                }
+            }
+        } else {
+            item {
+                CyberSectionCard("Hidden & Private Apps (${hiddenApps.size})") {
+                    if (hiddenApps.isEmpty()) {
+                        Text(
+                            "No hidden apps yet. Long-press any app on Home or Drawer → Hide App.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    } else {
+                        hiddenApps.forEach { app ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    Icon(Icons.Rounded.VisibilityOff, null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text(app.displayLabel, style = MaterialTheme.typography.titleSmall)
+                                        Text(app.packageName, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                TextButton(onClick = {
+                                    scope.launch { appRepository.updateOverride(app.componentKey) { it.copy(isHidden = false, isPrivate = false) } }
+                                }) { Text("Unhide") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupRestoreScreen(
+    database: CyberLauncherDatabase,
+    prefs: LauncherPreferencesRepository,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val backupManager = remember { BackupManager(context, database, prefs) }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            scope.launch {
+                backupManager.exportToUri(uri)
+                    .onSuccess { bytes -> Toast.makeText(context, "Backup exported ($bytes bytes)", Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(context, "Export failed: ${it.message}", Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                backupManager.importFromUri(uri)
+                    .onSuccess { Toast.makeText(context, "Backup restored successfully", Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(context, "Import failed: ${it.message}", Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("Backup & Restore", "Save layout, widgets, themes & preferences", onBack) }
+        item {
+            HonestInfoBanner(
+                "Backups are stored locally as open JSON. They contain only launcher layout, folder structure, widget style configs, themes, icon & font choices, and quick notes — never personal app data or credentials."
+            )
+        }
+        item {
+            CyberSectionCard("Local Backup") {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = { exportLauncher.launch("cyber-os-launcher-backup.json") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Export Backup (.json)") }
+                    OutlinedButton(
+                        onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Import & Restore Backup") }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                backupManager.restoreDefaults()
+                                Toast.makeText(context, "Default settings restored. Return home to re-seed.", Toast.LENGTH_LONG).show()
+                            }
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFEF4444)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Restore Factory Defaults") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutCyberOsScreen(deviceMetricsProvider: DeviceMetricsProvider, onBack: () -> Unit) {
+    val metrics = remember { deviceMetricsProvider.readMetrics() }
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("About CYBER OS", "Open-source Android launcher", onBack) }
+        item {
+            CyberSectionCard {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(68.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("OS", color = MaterialTheme.colorScheme.primary, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("CYBER OS LAUNCHER", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Version 1.0.0  •  MIT Open Source", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text("github.com/Xcyberking/Cyber-Launcher", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            CyberSectionCard("Device Compatibility") {
+                InfoKV("Manufacturer", metrics.manufacturer)
+                InfoKV("Model", metrics.model)
+                InfoKV("Android Version", "${metrics.androidVersion} (API ${metrics.sdkInt})")
+                InfoKV("Primary ABI", metrics.primaryAbi)
+                InfoKV("Default Launcher", if (metrics.isDefaultLauncher) "Yes (Active)" else "No")
+                InfoKV("Supported Range", "Android 10 (API 29) – Android 16 (API 36)")
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoKV(key: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(key, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(value, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    }
+}

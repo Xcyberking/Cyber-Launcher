@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">CYBER OS</string>
+    <string name="settings_activity_name">CYBER OS Settings</string>
+    <string name="accessibility_service_label">CYBER OS Gesture Actions</string>
+    <string name="accessibility_service_description">Optional service used only when you trigger launcher gestures such as double-tap to lock screen, swipe down to expand notifications, or opening the power menu.</string>
+    <string name="live_wallpaper_label">CYBER OS Live Horizon</string>
+    <string name="live_wallpaper_description">Battery-friendly animated deep AMOLED dot-matrix and cyber blue ambient glow wallpaper.</string>
+</resources>

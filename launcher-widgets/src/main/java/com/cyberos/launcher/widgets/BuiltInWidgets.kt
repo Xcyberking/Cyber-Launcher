@@ -1,0 +1,826 @@
+package com.cyberos.launcher.widgets
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.media.AudioManager
+import android.net.Uri
+import android.view.KeyEvent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.BatteryStd
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.cyberos.launcher.core.device.DeviceMetricsProvider
+import com.cyberos.launcher.core.model.BuiltInWidgetType
+import com.cyberos.launcher.core.model.WidgetStyleConfig
+import com.cyberos.launcher.core.system.SystemActionsHelper
+import com.cyberos.launcher.core.ui.ColorUtils
+import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+object WidgetStyleParser {
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    fun parse(raw: String?): WidgetStyleConfig {
+        if (raw.isNullOrBlank()) return WidgetStyleConfig()
+        return runCatching { json.decodeFromString<WidgetStyleConfig>(raw) }
+            .getOrDefault(WidgetStyleConfig())
+    }
+
+    fun encode(config: WidgetStyleConfig): String = json.encodeToString(WidgetStyleConfig.serializer(), config)
+}
+
+@Composable
+fun CyberBuiltInWidgetCard(
+    type: BuiltInWidgetType,
+    style: WidgetStyleConfig,
+    fontFamily: FontFamily = FontFamily.SansSerif,
+    notePreview: String = "",
+    onSearchClick: () -> Unit = {},
+    onNoteClick: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onToggleTorch: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val bgColor = ColorUtils.parseHex(style.backgroundHex, Color(0xCC0E131D))
+        .copy(alpha = style.alpha.coerceIn(0.15f, 1f))
+    val accent = ColorUtils.parseHex(style.accentHex, Color(0xFF2563EB))
+    val textColor = ColorUtils.parseHex(style.textHex, Color.White)
+    val shape = RoundedCornerShape(style.cornerRadiusDp.dp)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .clip(shape)
+            .background(bgColor)
+            .then(
+                if (style.showBorder) Modifier.border(1.dp, Color.White.copy(alpha = 0.12f), shape) else Modifier
+            )
+            .padding(style.paddingDp.dp)
+    ) {
+        when (type) {
+            BuiltInWidgetType.DIGITAL_CLOCK -> DigitalClockWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.ANALOG_CLOCK -> AnalogClockWidgetContent(accent, textColor)
+            BuiltInWidgetType.WEATHER -> WeatherWidgetContent(style, accent, textColor, fontFamily)
+            BuiltInWidgetType.CALENDAR -> CalendarWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.BATTERY -> BatteryWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.MUSIC -> MusicWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.PHOTO -> PhotoWidgetContent(style, accent, textColor)
+            BuiltInWidgetType.NOTES -> NotesWidgetContent(notePreview, accent, textColor, fontFamily, onNoteClick)
+            BuiltInWidgetType.SEARCH -> SearchWidgetContent(accent, textColor, fontFamily, onSearchClick)
+            BuiltInWidgetType.DEVICE_INFO -> DeviceInfoWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.RAM_STORAGE -> RamStorageWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.QUICK_SHORTCUTS -> QuickShortcutsWidgetContent(accent, textColor, onOpenSettings, onToggleTorch)
+        }
+    }
+}
+
+@Composable
+fun RealAppWidgetContainer(
+    widgetController: CyberAppWidgetController,
+    appWidgetId: Int,
+    style: WidgetStyleConfig,
+    widthDp: Int,
+    heightDp: Int,
+    modifier: Modifier = Modifier
+) {
+    val bgColor = ColorUtils.parseHex(style.backgroundHex, Color.Transparent)
+        .copy(alpha = (style.alpha * 0.65f).coerceIn(0f, 1f))
+    val shape = RoundedCornerShape(style.cornerRadiusDp.dp)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .clip(shape)
+            .background(bgColor)
+            .then(
+                if (style.showBorder && style.alpha > 0.1f) {
+                    Modifier.border(0.75.dp, Color.White.copy(alpha = 0.08f), shape)
+                } else Modifier
+            )
+            .padding(style.paddingDp.coerceAtMost(12f).dp),
+        contentAlignment = Alignment.Center
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                widgetController.createHostView(ctx, appWidgetId)?.also { view ->
+                    widgetController.updateWidgetSize(view, widthDp, heightDp)
+                } ?: android.widget.TextView(ctx).apply {
+                    text = "Widget unavailable"
+                    setTextColor(android.graphics.Color.LTGRAY)
+                    textSize = 12f
+                }
+            },
+            update = { view ->
+                if (view is android.appwidget.AppWidgetHostView) {
+                    widgetController.updateWidgetSize(view, widthDp, heightDp)
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+@Composable
+private fun rememberNowMillis(intervalMs: Long = 1000L): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(intervalMs) {
+        while (true) {
+            delay(intervalMs)
+            now = System.currentTimeMillis()
+        }
+    }
+    return now
+}
+
+@Composable
+private fun DigitalClockWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val now = rememberNowMillis(1000L)
+    val date = remember(now) { Date(now) }
+    val timeText = SimpleDateFormat("HH:mm", Locale.getDefault()).format(date)
+    val secText = SimpleDateFormat("ss", Locale.getDefault()).format(date)
+    val dayText = SimpleDateFormat("EEEE", Locale.getDefault()).format(date).uppercase()
+    val dateText = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(date).uppercase()
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(accent)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "CYBER OS  •  $dayText",
+                color = textColor.copy(alpha = 0.65f),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = fontFamily,
+                letterSpacing = 1.4.sp
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = timeText,
+                color = textColor,
+                fontSize = 44.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = fontFamily,
+                lineHeight = 46.sp
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = secText,
+                color = accent,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = fontFamily,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+        }
+        Text(
+            text = dateText,
+            color = textColor.copy(alpha = 0.72f),
+            fontSize = 12.sp,
+            fontFamily = fontFamily,
+            letterSpacing = 0.8.sp
+        )
+    }
+}
+
+@Composable
+private fun AnalogClockWidgetContent(accent: Color, textColor: Color) {
+    val now = rememberNowMillis(1000L)
+    val cal = remember(now) { Calendar.getInstance().apply { timeInMillis = now } }
+    val hours = cal.get(Calendar.HOUR) + cal.get(Calendar.MINUTE) / 60f
+    val minutes = cal.get(Calendar.MINUTE) + cal.get(Calendar.SECOND) / 60f
+    val seconds = cal.get(Calendar.SECOND).toFloat()
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+            val radius = minOf(size.width, size.height) / 2f
+            val center = Offset(size.width / 2f, size.height / 2f)
+
+            drawCircle(
+                color = textColor.copy(alpha = 0.14f),
+                radius = radius,
+                center = center,
+                style = Stroke(width = 3f)
+            )
+
+            for (i in 0 until 12) {
+                val angle = (i * 30.0 - 90.0) * PI / 180.0
+                val inner = radius * if (i % 3 == 0) 0.78f else 0.86f
+                val outer = radius * 0.94f
+                drawLine(
+                    color = if (i % 3 == 0) accent else textColor.copy(alpha = 0.5f),
+                    start = Offset(center.x + inner * cos(angle).toFloat(), center.y + inner * sin(angle).toFloat()),
+                    end = Offset(center.x + outer * cos(angle).toFloat(), center.y + outer * sin(angle).toFloat()),
+                    strokeWidth = if (i % 3 == 0) 4f else 2f,
+                    cap = StrokeCap.Round
+                )
+            }
+
+            val hAngle = (hours * 30.0 - 90.0) * PI / 180.0
+            drawLine(
+                color = textColor,
+                start = center,
+                end = Offset(center.x + radius * 0.48f * cos(hAngle).toFloat(), center.y + radius * 0.48f * sin(hAngle).toFloat()),
+                strokeWidth = 7f,
+                cap = StrokeCap.Round
+            )
+
+            val mAngle = (minutes * 6.0 - 90.0) * PI / 180.0
+            drawLine(
+                color = textColor.copy(alpha = 0.9f),
+                start = center,
+                end = Offset(center.x + radius * 0.70f * cos(mAngle).toFloat(), center.y + radius * 0.70f * sin(mAngle).toFloat()),
+                strokeWidth = 4.5f,
+                cap = StrokeCap.Round
+            )
+
+            val sAngle = (seconds * 6.0 - 90.0) * PI / 180.0
+            drawLine(
+                color = accent,
+                start = center,
+                end = Offset(center.x + radius * 0.78f * cos(sAngle).toFloat(), center.y + radius * 0.78f * sin(sAngle).toFloat()),
+                strokeWidth = 2.5f,
+                cap = StrokeCap.Round
+            )
+            drawCircle(color = accent, radius = 6f, center = center)
+        }
+    }
+}
+
+@Composable
+private fun WeatherWidgetContent(style: WidgetStyleConfig, accent: Color, textColor: Color, fontFamily: FontFamily) {
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = style.weatherCity.ifBlank { "Local" }.uppercase(),
+                color = textColor.copy(alpha = 0.65f),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = fontFamily,
+                letterSpacing = 1.sp
+            )
+            Text(
+                text = "${style.weatherTempC.ifBlank { "24" }}°",
+                color = textColor,
+                fontSize = 40.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = fontFamily
+            )
+            Text(
+                text = "${style.weatherCondition.ifBlank { "Clear" }}  •  Offline card",
+                color = textColor.copy(alpha = 0.65f),
+                fontSize = 11.sp,
+                fontFamily = fontFamily,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(accent.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Cloud,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(30.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CalendarWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val now = rememberNowMillis(60_000L)
+    val cal = remember(now) { Calendar.getInstance().apply { timeInMillis = now } }
+    val dayNum = cal.get(Calendar.DAY_OF_MONTH)
+    val monthName = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(now)).uppercase()
+    val weekday = SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(now))
+    val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(0.45f)) {
+            Text(
+                text = monthName.take(3),
+                color = accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = fontFamily,
+                letterSpacing = 1.2.sp
+            )
+            Text(
+                text = dayNum.toString().padStart(2, '0'),
+                color = textColor,
+                fontSize = 38.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = fontFamily,
+                lineHeight = 40.sp
+            )
+            Text(
+                text = weekday,
+                color = textColor.copy(alpha = 0.7f),
+                fontSize = 11.sp,
+                fontFamily = fontFamily,
+                maxLines = 1
+            )
+        }
+        Column(
+            modifier = Modifier.weight(0.55f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            val start = (dayNum - 6).coerceAtLeast(1)
+            val end = (start + 13).coerceAtMost(daysInMonth)
+            val range = (start..end).toList()
+            range.chunked(5).forEach { rowDays ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    rowDays.forEach { d ->
+                        val isToday = d == dayNum
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(if (isToday) accent else Color.Transparent),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = d.toString(),
+                                color = if (isToday) Color.White else textColor.copy(alpha = 0.72f),
+                                fontSize = 10.sp,
+                                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                                fontFamily = fontFamily
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BatteryWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    val now = rememberNowMillis(15_000L)
+    val metrics = remember(now) { DeviceMetricsProvider(context).readMetrics() }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(modifier = Modifier.size(66.dp), contentAlignment = Alignment.Center) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val stroke = 8f
+                drawArc(
+                    color = textColor.copy(alpha = 0.14f),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke)
+                )
+                drawArc(
+                    color = if (metrics.batteryLevel <= 20) Color(0xFFEF4444) else accent,
+                    startAngle = -90f,
+                    sweepAngle = (metrics.batteryLevel / 100f) * 360f,
+                    useCenter = false,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke)
+                )
+            }
+            Icon(
+                imageVector = if (metrics.isCharging) Icons.Rounded.BatteryChargingFull else Icons.Rounded.BatteryStd,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "${metrics.batteryLevel}%",
+            color = textColor,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = fontFamily
+        )
+        Text(
+            text = if (metrics.isCharging) "Charging • ${metrics.batteryTempC}°C" else "${metrics.batteryTempC}°C",
+            color = textColor.copy(alpha = 0.65f),
+            fontSize = 10.sp,
+            fontFamily = fontFamily
+        )
+    }
+}
+
+@Composable
+private fun MusicWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    var isPlaying by remember { mutableStateOf(audioManager.isMusicActive) }
+
+    fun sendMediaKey(keyCode: Int) {
+        runCatching {
+            val down = KeyEvent(KeyEvent.ACTION_DOWN, keyCode)
+            val up = KeyEvent(KeyEvent.ACTION_UP, keyCode)
+            audioManager.dispatchMediaKeyEvent(down)
+            audioManager.dispatchMediaKeyEvent(up)
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "MEDIA CONTROL",
+                color = accent,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = fontFamily,
+                letterSpacing = 1.1.sp
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = if (audioManager.isMusicActive || isPlaying) "Active Audio" else "Ready to Play",
+                color = textColor,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = fontFamily,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "Controls current media app",
+                color = textColor.copy(alpha = 0.6f),
+                fontSize = 10.sp,
+                fontFamily = fontFamily
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) {
+                Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = textColor)
+            }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(accent)
+                    .clickable {
+                        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                        isPlaying = !isPlaying
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = "Play/Pause",
+                    tint = Color.White
+                )
+            }
+            IconButton(onClick = { sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }) {
+                Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = textColor)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoWidgetContent(style: WidgetStyleConfig, accent: Color, textColor: Color) {
+    val context = LocalContext.current
+    val bitmap = remember(style.photoUri) {
+        if (style.photoUri.isNotBlank()) {
+            runCatching {
+                val uri = Uri.parse(style.photoUri)
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                    ?: BitmapFactory.decodeFile(style.photoUri)
+            }.getOrNull()
+        } else null
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "Photo widget",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp))
+        )
+    } else {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(Icons.Rounded.Image, contentDescription = null, tint = accent, modifier = Modifier.size(30.dp))
+            Spacer(Modifier.height(4.dp))
+            Text("Pick photo in Widget Studio", color = textColor.copy(alpha = 0.7f), fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun NotesWidgetContent(
+    notePreview: String,
+    accent: Color,
+    textColor: Color,
+    fontFamily: FontFamily,
+    onNoteClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable(onClick = onNoteClick),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.EditNote, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "QUICK NOTE",
+                color = accent,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = fontFamily,
+                letterSpacing = 1.sp
+            )
+        }
+        Text(
+            text = notePreview.ifBlank { "Tap to write a note stored locally..." },
+            color = if (notePreview.isBlank()) textColor.copy(alpha = 0.55f) else textColor,
+            fontSize = 13.sp,
+            fontFamily = fontFamily,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(top = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun SearchWidgetContent(
+    accent: Color,
+    textColor: Color,
+    fontFamily: FontFamily,
+    onSearchClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable(onClick = onSearchClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "Search apps or web...",
+                color = textColor.copy(alpha = 0.72f),
+                fontSize = 13.sp,
+                fontFamily = fontFamily
+            )
+        }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(accent.copy(alpha = 0.2f))
+                .padding(horizontal = 8.dp, vertical = 3.dp)
+        ) {
+            Text("OS", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+        }
+    }
+}
+
+@Composable
+private fun DeviceInfoWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    val now = rememberNowMillis(30_000L)
+    val metrics = remember(now) { DeviceMetricsProvider(context).readMetrics() }
+
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Memory, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "${metrics.manufacturer} ${metrics.model}",
+                color = textColor,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = fontFamily,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            MetricChip("ANDROID", metrics.androidVersion, textColor, fontFamily)
+            MetricChip("API", metrics.sdkInt.toString(), textColor, fontFamily)
+            MetricChip("ABI", metrics.primaryAbi, textColor, fontFamily)
+            MetricChip("UPTIME", DeviceMetricsProvider.formatUptime(metrics.uptimeMillis), accent, fontFamily)
+        }
+    }
+}
+
+@Composable
+private fun MetricChip(label: String, value: String, valueColor: Color, fontFamily: FontFamily) {
+    Column {
+        Text(label, color = Color.White.copy(alpha = 0.45f), fontSize = 9.sp, fontFamily = fontFamily, letterSpacing = 0.6.sp)
+        Text(value, color = valueColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontFamily)
+    }
+}
+
+@Composable
+private fun RamStorageWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    val now = rememberNowMillis(10_000L)
+    val metrics = remember(now) { DeviceMetricsProvider(context).readMetrics() }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Text(
+            text = "SYSTEM RESOURCES",
+            color = accent,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = fontFamily,
+            letterSpacing = 1.sp
+        )
+        ResourceBar(
+            label = "RAM",
+            detail = "${DeviceMetricsProvider.formatBytes(metrics.ramUsedBytes)} / ${DeviceMetricsProvider.formatBytes(metrics.ramTotalBytes)}",
+            progress = metrics.ramPercent,
+            accent = accent,
+            textColor = textColor,
+            fontFamily = fontFamily
+        )
+        ResourceBar(
+            label = "STORAGE",
+            detail = "${DeviceMetricsProvider.formatBytes(metrics.storageUsedBytes)} / ${DeviceMetricsProvider.formatBytes(metrics.storageTotalBytes)}",
+            progress = metrics.storagePercent,
+            accent = Color(0xFF38BDF8),
+            textColor = textColor,
+            fontFamily = fontFamily
+        )
+    }
+}
+
+@Composable
+private fun ResourceBar(
+    label: String,
+    detail: String,
+    progress: Float,
+    accent: Color,
+    textColor: Color,
+    fontFamily: FontFamily
+) {
+    Column {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = textColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontFamily)
+            Text(detail, color = textColor.copy(alpha = 0.68f), fontSize = 10.sp, fontFamily = fontFamily)
+        }
+        Spacer(Modifier.height(4.dp))
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(6.dp)),
+            color = accent,
+            trackColor = textColor.copy(alpha = 0.14f)
+        )
+    }
+}
+
+@Composable
+private fun QuickShortcutsWidgetContent(
+    accent: Color,
+    textColor: Color,
+    onOpenSettings: () -> Unit,
+    onToggleTorch: () -> Unit
+) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        ShortcutCircle(Icons.Rounded.Wifi, "Wi-Fi", accent, textColor) {
+            SystemActionsHelper.openWifiSettings(context)
+        }
+        ShortcutCircle(Icons.Rounded.Bluetooth, "BT", accent, textColor) {
+            SystemActionsHelper.openBluetoothSettings(context)
+        }
+        ShortcutCircle(Icons.Rounded.FlashlightOn, "Torch", accent, textColor) {
+            onToggleTorch()
+        }
+        ShortcutCircle(Icons.Rounded.CameraAlt, "Cam", accent, textColor) {
+            SystemActionsHelper.openCamera(context)
+        }
+        ShortcutCircle(Icons.Rounded.Settings, "OS", accent, textColor, onOpenSettings)
+    }
+}
+
+@Composable
+private fun ShortcutCircle(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    accent: Color,
+    textColor: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(accent.copy(alpha = 0.18f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = label, tint = textColor, modifier = Modifier.size(19.dp))
+    }
+}
