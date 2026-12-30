@@ -87,10 +87,16 @@ data class ActiveNotificationItem(
 
 @Serializable
 enum class BuiltInWidgetType(val title: String, val defaultSpanX: Int, val defaultSpanY: Int, val description: String) {
+    NEON_RING_CLOCK("Neon Ring Clock", 4, 2, "Glowing circular rainbow arc clock & date"),
     DIGITAL_CLOCK("Digital Clock", 4, 2, "Minimal dot-matrix & geometric clock with date"),
     STACKED_CLOCK("Stacked Clock", 2, 2, "Bold vertical two-line HH / MM clock card"),
     ANALOG_CLOCK("Analog Clock", 2, 2, "Classic precision canvas analog dial"),
+    FLIP_TIME_REMAINING("Flip Time Left", 4, 1, "Digital flip-clock boxes counting down today"),
     TODAY_LEFT("Today Left", 2, 2, "Live circular ring counting hours left today"),
+    GRADIENT_BATTERY_PILL("Gradient Battery", 2, 2, "Vertical iridescent neon battery capsule"),
+    POWER_GAUGE("Power Gauge", 2, 2, "Neumorphic charging ring & exact percent"),
+    CAMERA_LENS_CARD("Camera Lens", 4, 1, "Glass camera lens card that opens Camera"),
+    GLOW_MUSIC_CARD("Glow Music", 4, 2, "Neumorphic glowing player with rainbow bar"),
     COUNTDOWN("Countdown", 2, 2, "Birthday or event days-left tracker"),
     STEP_COUNTER("Steps Tracker", 2, 2, "Hardware step counter sensor card"),
     WEATHER("Weather Card", 4, 2, "Offline-ready weather status & city card"),
@@ -268,6 +274,7 @@ data class LauncherSettings(
     val iconShape: IconShape = IconShape.SQUIRCLE,
     val iconPackPackage: String = "",
     val builtInIconPack: BuiltInIconPackStyle = BuiltInIconPackStyle.IOS_DARK_GLASS,
+    val customIconStyleId: String = "neumorphic_neon_ring",
     val iconScale: Float = 1.0f,
     val showNotificationBadges: Boolean = true,
     val enableDynamicIslandPill: Boolean = true,

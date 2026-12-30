@@ -200,18 +200,23 @@ private fun SettingsDashboardMain(
 
         if (!metrics.isDefaultLauncher) {
             item {
-                CyberSectionCard("Quick Setup") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Set as Default Launcher", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-                            Text("Pressing Home will open CYBER OS", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                CyberSectionCard("Use Individually — No Launcher Switch Needed") {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Use any single feature on your existing phone launcher:",
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            "• Pin 104+ styled 3D/Clay/Gold/Rainbow icons directly to Home\n• Add CYBER OS Neon Clock, Power Gauge & Time Left widgets from your phone's widget picker\n• Apply 104+ HD wallpapers, Live Wallpaper, or Cyber OS Keyboard",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { onNavigate("icons") }, modifier = Modifier.weight(1f)) { Text("Pin Icons", fontSize = 12.sp) }
+                            OutlinedButton(onClick = { SystemActionsHelper.openDefaultHomeChooser(context) }, modifier = Modifier.weight(1f)) { Text("Set Default", fontSize = 12.sp) }
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Button(onClick = { SystemActionsHelper.openDefaultHomeChooser(context) }) { Text("Set") }
                     }
                 }
             }
@@ -221,15 +226,15 @@ private fun SettingsDashboardMain(
             CyberSectionCard("Core Experience") {
                 SettingsNavRow(Icons.Rounded.Home, "Home Screen", "${settings.gridColumns}×${settings.gridRows} grid • ${settings.pageTransition.label} transition") { onNavigate("home") }
                 SettingsNavRow(Icons.Rounded.Apps, "App Drawer", "${settings.drawerColumns} cols • categories & search") { onNavigate("drawer") }
-                SettingsNavRow(Icons.Rounded.Widgets, "Widget Studio", "12 Cyber widgets + real AppWidgets", "LIVE") { onNavigate("widgets") }
+                SettingsNavRow(Icons.Rounded.Widgets, "Widget Studio", "23 Cyber widgets + 3 standalone + AppWidgets", "23+") { onNavigate("widgets") }
             }
         }
         item {
-            CyberSectionCard("Design Studios") {
-                SettingsNavRow(Icons.Rounded.Palette, "Themes", "AMOLED, Light, Dark, Glass & custom") { onNavigate("themes") }
-                SettingsNavRow(Icons.Rounded.GridView, "Icons", "${settings.iconShape.label} • packs & gallery icons") { onNavigate("icons") }
-                SettingsNavRow(Icons.Rounded.FontDownload, "Fonts", "${settings.fontPreset.label} • TTF/OTF import") { onNavigate("fonts") }
-                SettingsNavRow(Icons.Rounded.Wallpaper, "Wallpapers", "HD procedural, gradient, photo & live") { onNavigate("wallpapers") }
+            CyberSectionCard("Design Studios (99+ Library)") {
+                SettingsNavRow(Icons.Rounded.Palette, "Theme Store", "112+ complete packs: Neumorphic, Clay, Gold, Space", "112+") { onNavigate("themes") }
+                SettingsNavRow(Icons.Rounded.GridView, "Icon Studio", "104+ packs + Pin to any launcher!", "104+") { onNavigate("icons") }
+                SettingsNavRow(Icons.Rounded.FontDownload, "Font Store", "10 real bundled TTF fonts + import", "10+") { onNavigate("fonts") }
+                SettingsNavRow(Icons.Rounded.Wallpaper, "Wallpaper Store", "104+ offline HD + online 4K photos + live", "116+") { onNavigate("wallpapers") }
                 SettingsNavRow(Icons.Rounded.Lock, "Lock Screen Studio", "Previews & official system settings") { onNavigate("lockscreen") }
             }
         }
@@ -248,7 +253,7 @@ private fun SettingsDashboardMain(
             CyberSectionCard("Data & About") {
                 SettingsNavRow(Icons.Rounded.SystemUpdate, "Check for Updates", "Direct in-app update from GitHub Releases", "AUTO") { onNavigate("about") }
                 SettingsNavRow(Icons.Rounded.Backup, "Backup & Restore", "Local JSON export, import & reset") { onNavigate("backup") }
-                SettingsNavRow(Icons.Rounded.Info, "About CYBER OS", "v3.0.0 • Open Source MIT • Android ${metrics.androidVersion}") { onNavigate("about") }
+                SettingsNavRow(Icons.Rounded.Info, "About CYBER OS", "v4.0.0 • Open Source MIT • Android ${metrics.androidVersion}") { onNavigate("about") }
             }
         }
     }
@@ -742,8 +747,8 @@ private fun AboutCyberOsScreen(deviceMetricsProvider: DeviceMetricsProvider, onB
     val metrics = remember { deviceMetricsProvider.readMetrics() }
     val currentVersion = remember {
         runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.0.0"
-        }.getOrDefault("3.0.0")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "4.0.0"
+        }.getOrDefault("4.0.0")
     }
     var checking by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("Tap below to check GitHub Releases for a newer version.") }

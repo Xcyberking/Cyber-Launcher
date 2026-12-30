@@ -159,6 +159,43 @@
                 android:resource="@xml/cyber_keyboard_method" />
         </service>
 
+        <!-- Standalone Android Home Screen Widgets (usable on ANY launcher without changing default!) -->
+        <receiver
+            android:name=".widgets.standalone.CyberNeonClockWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_neon_clock_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_neon_clock_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.standalone.CyberBatteryWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_battery_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_battery_pill_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.standalone.CyberTimeLeftWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_time_left_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_time_left_info" />
+        </receiver>
+
     </application>
 
 </manifest>

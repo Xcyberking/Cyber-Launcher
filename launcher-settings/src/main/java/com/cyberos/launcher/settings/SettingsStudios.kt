@@ -87,11 +87,14 @@ import com.cyberos.launcher.core.system.SystemActionsHelper
 import com.cyberos.launcher.core.ui.ColorUtils
 import com.cyberos.launcher.fonts.FontManager
 import com.cyberos.launcher.icons.CyberAppIcon
+import com.cyberos.launcher.icons.IconPackCatalog100
 import com.cyberos.launcher.icons.IconPackManager
 import com.cyberos.launcher.themes.ThemeCatalog
+import com.cyberos.launcher.themes.ThemeCatalog100
 import com.cyberos.launcher.themes.ThemeRepository
 import com.cyberos.launcher.wallpapers.OnlineWallpaperCatalog
 import com.cyberos.launcher.wallpapers.WallpaperCatalog
+import com.cyberos.launcher.wallpapers.WallpaperCatalog100
 import com.cyberos.launcher.wallpapers.WallpaperRepository
 import com.cyberos.launcher.wallpapers.WallpaperRotationWorker
 import com.cyberos.launcher.wallpapers.WallpaperTarget
@@ -141,20 +144,24 @@ fun ThemeStudioScreen(
     val scope = rememberCoroutineScope()
     val themeRepo = remember { ThemeRepository(database) }
     val wpRepo = remember { WallpaperRepository(context, database) }
-    var allThemes by remember { mutableStateOf(ThemeCatalog.builtInThemes) }
+    var selectedCategory by remember { mutableStateOf("All") }
+    var customThemes by remember { mutableStateOf(emptyList<CyberThemeConfig>()) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        allThemes = themeRepo.getAllThemes()
+        customThemes = themeRepo.getAllThemes().filter { !it.isBuiltIn }
+    }
+
+    val filteredPacks = remember(selectedCategory) {
+        if (selectedCategory == "All") ThemeCatalog100.allPacks
+        else ThemeCatalog100.allPacks.filter { it.category.equals(selectedCategory, ignoreCase = true) }
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("Theme Store", "Full themes: Wallpaper + Icons + Font + Colors", onBack) }
+        item { StudioTopBar("Theme Store (${ThemeCatalog100.allPacks.size}+)", "Complete packs: Wallpaper + Icons + Font", onBack) }
         item {
-            HonestInfoBanner(
-                "Tapping any Theme Card applies the FULL theme bundle at once: matching HD wallpaper (Home & Lock), matching Icon Pack, matching Real Font, and theme colors!"
-            )
+            SettingsChipRow("Categories", ThemeCatalog100.categories, selectedCategory, { it }) { selectedCategory = it }
         }
         item {
             CyberSectionCard("Mode & Accent") {
@@ -179,7 +186,7 @@ fun ThemeStudioScreen(
         }
         item {
             Text(
-                text = "COMPLETE THEME PACKS",
+                text = "COMPLETE THEME PACKS (${filteredPacks.size})",
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -187,34 +194,31 @@ fun ThemeStudioScreen(
                 modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp)
             )
         }
-        items(allThemes.chunked(2)) { row ->
+        items(filteredPacks.chunked(2)) { row ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                row.forEach { theme ->
-                    val bundle = completeThemeBundles[theme.id]
-                    val wpPreset = remember(bundle?.wallpaperId) {
-                        WallpaperCatalog.presets.firstOrNull { it.id == bundle?.wallpaperId }
-                            ?: WallpaperCatalog.presets.first()
+                row.forEach { pack ->
+                    val theme = pack.theme
+                    val wpPreset = remember(pack.wallpaperId) { WallpaperCatalog100.findById(pack.wallpaperId) }
+                    val fontPreset = remember(pack.fontName) {
+                        runCatching { FontPreset.valueOf(pack.fontName) }.getOrDefault(FontPreset.SPACE_GROTESK)
                     }
                     var previewBmp by remember(theme.id) { mutableStateOf<Bitmap?>(null) }
                     LaunchedEffect(theme.id) {
                         previewBmp = withContext(Dispatchers.Default) {
-                            wpRepo.renderProceduralBitmap(wpPreset, 320, 560)
+                            wpRepo.renderProceduralBitmap(wpPreset, 260, 460)
                         }
                     }
                     val active = settings.activeThemeId == theme.id
-                    val themeFont = remember(bundle?.font) {
-                        FontManager.resolveFontFamily(bundle?.font ?: FontPreset.CYBER_SANS)
-                    }
+                    val themeFont = remember(fontPreset) { FontManager.resolveFontFamily(fontPreset) }
                     val accentColor = ColorUtils.parseHex(theme.primaryHex)
 
-                    // Tall real smartphone mockup card!
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(276.dp)
+                            .height(258.dp)
                             .clip(RoundedCornerShape(24.dp))
                             .background(ColorUtils.parseHex(theme.backgroundHex))
                             .border(
@@ -224,100 +228,46 @@ fun ThemeStudioScreen(
                             )
                             .clickable {
                                 scope.launch {
+                                    themeRepo.saveCustomTheme(theme)
                                     prefs.updateSettings {
                                         it.copy(
                                             activeThemeId = theme.id,
                                             accentHex = theme.primaryHex,
                                             themeMode = theme.mode,
-                                            builtInIconPack = bundle?.iconPack ?: it.builtInIconPack,
-                                            iconPackPackage = "",
-                                            fontPreset = bundle?.font ?: it.fontPreset,
-                                            widgetFontPreset = bundle?.font ?: it.widgetFontPreset
+                                            customIconStyleId = pack.iconStyleId,
+                                            fontPreset = fontPreset,
+                                            widgetFontPreset = fontPreset
                                         )
                                     }
-                                    if (bundle != null) {
-                                        wpRepo.applyPreset(wpPreset, WallpaperTarget.BOTH)
-                                    }
-                                    Toast.makeText(context, "Applied full theme: ${theme.name}!", Toast.LENGTH_SHORT).show()
+                                    wpRepo.applyPreset(wpPreset, WallpaperTarget.BOTH)
+                                    Toast.makeText(context, "Applied ${theme.name}!", Toast.LENGTH_SHORT).show()
                                 }
                             }
                     ) {
                         previewBmp?.let {
                             Image(it.asImageBitmap(), theme.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         }
-                        // Dark scrim for legibility
                         Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent, Color.Black.copy(alpha = 0.78f))
-                                    )
-                                )
-                        )
-                        // Top badge
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(10.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (active) accentColor else Color.Black.copy(alpha = 0.6f))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = if (active) "ACTIVE" else (bundle?.tag ?: "CUSTOM"),
-                                color = Color.White,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold
+                            modifier = Modifier.fillMaxSize().background(
+                                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent, Color.Black.copy(alpha = 0.80f)))
                             )
+                        )
+                        Box(
+                            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(10.dp))
+                                .background(if (active) accentColor else Color.Black.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(if (active) "ACTIVE" else pack.category.uppercase(), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
-                        // Mini live lock-clock preview inside phone card
                         Column(
                             modifier = Modifier.align(Alignment.TopCenter).padding(top = 34.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(
-                                text = bundle?.clockLabel ?: "10:00",
-                                color = Color.White,
-                                fontSize = 36.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = themeFont
-                            )
-                            Text("Wed, Dec 30", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp, fontFamily = themeFont)
+                            Text("12:04", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = themeFont)
+                            Text("CYBER OS", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp, fontFamily = themeFont, letterSpacing = 1.5.sp)
                         }
-                        // Mini styled icons row preview
-                        Row(
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 66.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(Color(0xFF2563EB), Color(0xFF10B981), Color(0xFFEC4899), Color(0xFFF59E0B)).forEach { c ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(26.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(Color(0xCC111318))
-                                        .border(1.dp, if (theme.id == "dark_rainbow") c else Color.White.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(Modifier.size(10.dp).clip(CircleShape).background(c))
-                                }
-                            }
-                        }
-                        // Bottom label & Apply button
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .fillMaxWidth()
-                                .padding(12.dp)
-                        ) {
-                            Text(theme.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                text = "${bundle?.iconPack?.label ?: "Custom"} • ${bundle?.font?.label ?: "Font"}",
-                                color = Color.White.copy(alpha = 0.78f),
-                                fontSize = 9.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp)) {
+                            Text(theme.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(fontPreset.label, color = Color.White.copy(alpha = 0.78f), fontSize = 9.5.sp, maxLines = 1)
                         }
                     }
                 }
@@ -340,7 +290,7 @@ fun ThemeStudioScreen(
                     }
                     OutlinedButton(
                         onClick = {
-                            val current = allThemes.firstOrNull { it.id == settings.activeThemeId } ?: ThemeCatalog.cyberBlue
+                            val current = customThemes.firstOrNull { it.id == settings.activeThemeId } ?: ThemeCatalog.cyberBlue
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             cm.setPrimaryClip(ClipData.newPlainText("CyberTheme", themeRepo.exportThemeJson(current)))
                             Toast.makeText(context, "Theme JSON copied", Toast.LENGTH_SHORT).show()
@@ -379,7 +329,7 @@ fun ThemeStudioScreen(
                     )
                     scope.launch {
                         themeRepo.saveCustomTheme(custom)
-                        allThemes = themeRepo.getAllThemes()
+                        customThemes = themeRepo.getAllThemes().filter { !it.isBuiltIn }
                         prefs.updateSettings { it.copy(activeThemeId = custom.id, accentHex = custom.primaryHex) }
                     }
                     showCreateDialog = false
@@ -403,7 +353,7 @@ fun ThemeStudioScreen(
                         .onSuccess { theme ->
                             scope.launch {
                                 themeRepo.saveCustomTheme(theme)
-                                allThemes = themeRepo.getAllThemes()
+                                customThemes = themeRepo.getAllThemes().filter { !it.isBuiltIn }
                                 prefs.updateSettings { it.copy(activeThemeId = theme.id, accentHex = theme.primaryHex) }
                                 Toast.makeText(context, "Imported ${theme.name}", Toast.LENGTH_SHORT).show()
                             }
@@ -450,8 +400,94 @@ fun IconStudioScreen(
         }
     }
 
+    var iconCategory by remember { mutableStateOf("All") }
+    val filteredIconPacks = remember(iconCategory) {
+        if (iconCategory == "All") IconPackCatalog100.all
+        else IconPackCatalog100.all.filter { it.category.equals(iconCategory, ignoreCase = true) }
+    }
+    val activeStyleSpec = remember(settings.customIconStyleId) {
+        IconPackCatalog100.findById(settings.customIconStyleId)
+    }
+
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("Icon Studio", "Dark iOS, Rainbow, shapes, packs & badges", onBack) }
+        item { StudioTopBar("Icon Studio (${IconPackCatalog100.all.size}+)", "Pin 3D/Clay/Gold icons to ANY launcher!", onBack) }
+        item {
+            HonestInfoBanner(
+                "Tap any icon under 'Pin Styled Icon to Home' below to place it directly on your existing Vivo/Samsung/Xiaomi/Pixel launcher — NO need to change default launcher!"
+            )
+        }
+        item {
+            SettingsChipRow("Pack Style Categories", IconPackCatalog100.categories, iconCategory, { it }) { iconCategory = it }
+        }
+        items(filteredIconPacks.chunked(2)) { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                pair.forEach { spec ->
+                    val selected = settings.customIconStyleId == spec.id
+                    val sampleApp = apps.firstOrNull()
+                    val previewBmp = remember(spec.id, sampleApp?.componentKey) {
+                        val src = sampleApp?.icon?.let { IconPackManager.drawableToBitmap(it) }
+                        IconPackCatalog100.renderStyledIconBitmap(src, spec)
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(
+                                if (selected) 2.dp else 1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                RoundedCornerShape(20.dp)
+                            )
+                            .clickable {
+                                scope.launch {
+                                    prefs.updateSettings { it.copy(customIconStyleId = spec.id, iconPackPackage = "") }
+                                }
+                                Toast.makeText(context, "Icon style: ${spec.name}", Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(previewBmp.asImageBitmap(), spec.name, modifier = Modifier.size(58.dp))
+                        Spacer(Modifier.height(6.dp))
+                        Text(spec.name, color = MaterialTheme.colorScheme.onBackground, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (selected) "✓ Active" else spec.category, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.5.sp)
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        item {
+            CyberSectionCard("Pin Styled Icon to ANY Launcher (No Switch Needed!)") {
+                apps.take(20).forEach { app ->
+                    val srcBmp = remember(app.componentKey) { app.icon?.let { IconPackManager.drawableToBitmap(it) } }
+                    val styledBmp = remember(app.componentKey, activeStyleSpec.id) {
+                        IconPackCatalog100.renderStyledIconBitmap(srcBmp, activeStyleSpec)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(styledBmp.asImageBitmap(), app.displayLabel, modifier = Modifier.size(44.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(app.displayLabel, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(activeStyleSpec.name, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        }
+                        Button(onClick = {
+                            val ok = IconPackCatalog100.pinStyledAppToSystemLauncher(context, app, activeStyleSpec, srcBmp)
+                            Toast.makeText(
+                                context,
+                                if (ok) "Confirm pin for ${app.displayLabel}!" else "Launcher does not support pinned shortcuts",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }) { Text("Pin", fontSize = 12.sp) }
+                    }
+                }
+            }
+        }
         item {
             CyberSectionCard("Built-In Icon Packs") {
                 BuiltInIconPackStyle.entries.forEach { packStyle ->
@@ -872,58 +908,39 @@ fun WallpaperStudioScreen(
             }
         }
         item {
-            CyberSectionCard("Offline Bundled Collection (${entities.size})") {
+            CyberSectionCard("All 104+ Offline HD Wallpapers") {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    entities.chunked(2).forEach { pair ->
+                    WallpaperCatalog100.allPresets.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            pair.forEach { entity ->
-                                var thumb by remember(entity.id) { mutableStateOf<Bitmap?>(null) }
-                                LaunchedEffect(entity.id) {
+                            pair.forEach { preset ->
+                                var thumb by remember(preset.id) { mutableStateOf<Bitmap?>(null) }
+                                LaunchedEffect(preset.id) {
                                     thumb = withContext(Dispatchers.Default) {
-                                        val preset = WallpaperCatalog.presets.firstOrNull { it.id == entity.id }
-                                        if (preset != null) repo.renderProceduralBitmap(preset, 270, 520)
-                                        else if (entity.type == "GRADIENT") repo.renderGradientBitmap(entity.primaryColorHex, entity.secondaryColorHex, 135f, 270, 520)
-                                        else null
+                                        repo.renderProceduralBitmap(preset, 240, 440)
                                     }
                                 }
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(170.dp)
+                                        .height(160.dp)
                                         .clip(RoundedCornerShape(18.dp))
-                                        .background(ColorUtils.parseHex(entity.primaryColorHex))
+                                        .background(ColorUtils.parseHex(preset.primaryHex))
                                         .clickable {
                                             scope.launch {
-                                                repo.applyEntity(entity, selectedTarget, settings.wallpaperBlurRadius, settings.wallpaperBrightness)
-                                                    .onSuccess { Toast.makeText(context, "${entity.title} applied!", Toast.LENGTH_SHORT).show() }
+                                                repo.applyPreset(preset, selectedTarget, settings.wallpaperBlurRadius, settings.wallpaperBrightness)
+                                                    .onSuccess { Toast.makeText(context, "${preset.title} applied!", Toast.LENGTH_SHORT).show() }
                                                     .onFailure { Toast.makeText(context, "Error: ${it.message}", Toast.LENGTH_SHORT).show() }
                                             }
                                         }
                                 ) {
                                     thumb?.let {
-                                        Image(it.asImageBitmap(), entity.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                        Image(it.asImageBitmap(), preset.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                     }
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .align(Alignment.BottomCenter)
-                                            .background(Color.Black.copy(alpha = 0.55f))
-                                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)
+                                            .background(Color.Black.copy(alpha = 0.56f)).padding(horizontal = 8.dp, vertical = 5.dp)
                                     ) {
-                                        Text(entity.title, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                        IconButton(
-                                            onClick = { scope.launch { repo.toggleFavorite(entity.id, !entity.isFavorite) } },
-                                            modifier = Modifier.size(22.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = if (entity.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                                contentDescription = "Favorite",
-                                                tint = if (entity.isFavorite) Color(0xFFEF4444) else Color.White,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
+                                        Text(preset.title, color = Color.White, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -977,7 +994,7 @@ fun WidgetStudioScreen(
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("Widget Studio", "17 live built-in & third-party Android widgets", onBack) }
+        item { StudioTopBar("Widget Studio", "23 live built-in + 3 standalone launcher widgets", onBack) }
         item {
             HonestInfoBanner(
                 "Tap Add to place any widget directly on your home screen. For third-party Android widgets, long-press empty space on Home → Widgets → Add Third-Party Android Widget."

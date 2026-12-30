@@ -7,4 +7,7 @@
     <string name="live_wallpaper_description">Battery-friendly animated deep AMOLED dot-matrix and cyber blue ambient glow wallpaper.</string>
     <string name="notification_listener_label">CYBER OS Notification Badges</string>
     <string name="keyboard_service_label">CYBER OS Keyboard</string>
+    <string name="widget_neon_clock_label">CYBER OS Neon Ring Clock</string>
+    <string name="widget_battery_label">CYBER OS Power Gauge</string>
+    <string name="widget_time_left_label">CYBER OS Time Remaining</string>
 </resources>

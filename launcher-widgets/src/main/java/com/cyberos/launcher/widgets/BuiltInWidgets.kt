@@ -129,10 +129,16 @@ fun CyberBuiltInWidgetCard(
             .padding(style.paddingDp.dp)
     ) {
         when (type) {
+            BuiltInWidgetType.NEON_RING_CLOCK -> NeonRingClockWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.DIGITAL_CLOCK -> DigitalClockWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.STACKED_CLOCK -> StackedClockWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.ANALOG_CLOCK -> AnalogClockWidgetContent(accent, textColor)
+            BuiltInWidgetType.FLIP_TIME_REMAINING -> FlipTimeRemainingWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.TODAY_LEFT -> TodayLeftWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.GRADIENT_BATTERY_PILL -> GradientBatteryPillWidgetContent(textColor, fontFamily)
+            BuiltInWidgetType.POWER_GAUGE -> PowerGaugeWidgetContent(textColor, fontFamily)
+            BuiltInWidgetType.CAMERA_LENS_CARD -> CameraLensCardWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.GLOW_MUSIC_CARD -> GlowMusicCardWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.COUNTDOWN -> CountdownWidgetContent(countdownTitle, countdownDateIso, accent, textColor, fontFamily)
             BuiltInWidgetType.STEP_COUNTER -> StepCounterWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.WEATHER -> WeatherWidgetContent(style, accent, textColor, fontFamily)
@@ -1021,6 +1027,259 @@ private fun NotificationsBarWidgetContent(
                 fontWeight = FontWeight.Bold,
                 fontFamily = fontFamily
             )
+        }
+    }
+}
+
+@Composable
+private fun NeonRingClockWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val now = rememberNowMillis(1000L)
+    val date = remember(now) { Date(now) }
+    val timeText = SimpleDateFormat("HH:mm", Locale.getDefault()).format(date)
+    val dateText = SimpleDateFormat("yyyy-MM-dd EEE", Locale.getDefault()).format(date)
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.size(124.dp)) {
+            val stroke = 10f
+            drawCircle(
+                color = Color(0xFF0A0C12),
+                radius = size.minDimension / 2f
+            )
+            drawArc(
+                brush = androidx.compose.ui.graphics.Brush.sweepGradient(
+                    listOf(Color(0xFF60A5FA), Color(0xFF34D399), Color(0xFFA78BFA), Color(0xFF38BDF8), Color(0xFF60A5FA))
+                ),
+                startAngle = -90f,
+                sweepAngle = 310f,
+                useCenter = false,
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+                topLeft = Offset(stroke / 2, stroke / 2),
+                size = Size(size.width - stroke, size.height - stroke)
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = timeText,
+                color = textColor,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Light,
+                fontFamily = fontFamily,
+                letterSpacing = 1.sp
+            )
+            Text(
+                text = dateText,
+                color = Color(0xFF93C5FD),
+                fontSize = 9.sp,
+                fontFamily = fontFamily
+            )
+        }
+    }
+}
+
+@Composable
+private fun GradientBatteryPillWidgetContent(textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    val now = rememberNowMillis(15_000L)
+    val metrics = remember(now) { DeviceMetricsProvider(context).readMetrics() }
+    val frac = (metrics.batteryLevel / 100f).coerceIn(0.08f, 1f)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color(0xFF0D1016))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp)),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxSize(frac)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color(0xFF60A5FA), Color(0xFFC084FC), Color(0xFFFDE047), Color(0xFF4ADE80))
+                    )
+                )
+        )
+        Text(
+            text = "${metrics.batteryLevel}%",
+            color = Color.White,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = fontFamily,
+            modifier = Modifier.align(Alignment.Center)
+        )
+    }
+}
+
+@Composable
+private fun PowerGaugeWidgetContent(textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    val now = rememberNowMillis(15_000L)
+    val metrics = remember(now) { DeviceMetricsProvider(context).readMetrics() }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val stroke = 9f
+                drawArc(
+                    brush = androidx.compose.ui.graphics.Brush.sweepGradient(
+                        listOf(Color(0xFF38BDF8), Color(0xFFA855F7), Color(0xFF34D399), Color(0xFF38BDF8))
+                    ),
+                    startAngle = -90f,
+                    sweepAngle = (metrics.batteryLevel / 100f) * 360f,
+                    useCenter = false,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke)
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.BatteryChargingFull,
+                contentDescription = null,
+                tint = Color(0xFF60A5FA),
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Text("POWER", color = textColor.copy(alpha = 0.6f), fontSize = 9.sp, fontFamily = fontFamily, letterSpacing = 1.sp)
+        Text(
+            text = "${metrics.batteryLevel.toString().padStart(3, '0')}%",
+            color = textColor,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = fontFamily
+        )
+    }
+}
+
+@Composable
+private fun FlipTimeRemainingWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val now = rememberNowMillis(1000L)
+    val cal = remember(now) { Calendar.getInstance().apply { timeInMillis = now } }
+    val secsLeft = (86_400 - (cal.get(Calendar.HOUR_OF_DAY) * 3600 + cal.get(Calendar.MINUTE) * 60 + cal.get(Calendar.SECOND))).coerceAtLeast(0)
+    val hh = (secsLeft / 3600).toString().padStart(2, '0')
+    val mm = ((secsLeft % 3600) / 60).toString().padStart(2, '0')
+    val ss = (secsLeft % 60).toString().padStart(2, '0')
+
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
+            Text("TIME", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+            Text("LEFT", color = textColor.copy(alpha = 0.65f), fontSize = 9.sp, fontFamily = fontFamily)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlipBox(hh, "hr", textColor, fontFamily)
+            Text(":", color = accent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            FlipBox(mm, "min", textColor, fontFamily)
+            Text(":", color = accent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            FlipBox(ss, "sec", textColor, fontFamily)
+        }
+    }
+}
+
+@Composable
+private fun FlipBox(value: String, unit: String, textColor: Color, fontFamily: FontFamily) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF0A0D14))
+                .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(8.dp))
+                .padding(horizontal = 8.dp, vertical = 3.dp)
+        ) {
+            Text(value, color = textColor, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+        }
+        Text(unit, color = textColor.copy(alpha = 0.55f), fontSize = 8.sp, fontFamily = fontFamily)
+    }
+}
+
+@Composable
+private fun CameraLensCardWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable { SystemActionsHelper.openCamera(context) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
+            Text("CAMERA", color = textColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontFamily, letterSpacing = 3.sp)
+            Text("Tap to capture", color = accent, fontSize = 9.5.sp, fontFamily = fontFamily)
+        }
+        Canvas(modifier = Modifier.size(44.dp)) {
+            val r = size.minDimension / 2f
+            val c = Offset(size.width / 2f, size.height / 2f)
+            drawCircle(color = Color(0xFF1F2430), radius = r, center = c)
+            drawCircle(
+                brush = androidx.compose.ui.graphics.Brush.sweepGradient(
+                    listOf(Color(0xFF38BDF8), Color(0xFFC084FC), Color(0xFF60A5FA), Color(0xFF38BDF8))
+                ),
+                radius = r * 0.85f, center = c, style = Stroke(4f)
+            )
+            drawCircle(color = Color(0xFF090C14), radius = r * 0.62f, center = c)
+            drawCircle(color = Color(0xFF60A5FA).copy(alpha = 0.55f), radius = r * 0.24f, center = Offset(c.x - r * 0.16f, c.y - r * 0.16f))
+        }
+    }
+}
+
+@Composable
+private fun GlowMusicCardWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    var isPlaying by remember { mutableStateOf(audioManager.isMusicActive) }
+
+    fun sendMedia(code: Int) {
+        runCatching {
+            audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+            audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Music interface", color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily)
+            Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(accent))
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(Color(0xFF38BDF8), Color(0xFFC084FC), Color(0xFF4ADE80))
+                    )
+                )
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { sendMedia(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) {
+                Icon(Icons.Rounded.SkipPrevious, "Prev", tint = Color(0xFF93C5FD))
+            }
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF1A2233))
+                    .border(1.2.dp, Color(0xFFA78BFA), CircleShape)
+                    .clickable {
+                        sendMedia(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                        isPlaying = !isPlaying
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play", tint = Color.White)
+            }
+            IconButton(onClick = { sendMedia(KeyEvent.KEYCODE_MEDIA_NEXT) }) {
+                Icon(Icons.Rounded.SkipNext, "Next", tint = Color(0xFF93C5FD))
+            }
         }
     }
 }
