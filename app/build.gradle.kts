@@ -21,8 +21,8 @@ android {
         applicationId = "com.cyberos.launcher"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "6.0.0"
+        versionCode = 7
+        versionName = "6.0.1"
 
         vectorDrawables {
             useSupportLibrary = true
