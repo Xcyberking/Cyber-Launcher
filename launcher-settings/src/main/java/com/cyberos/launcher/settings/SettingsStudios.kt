@@ -93,9 +93,6 @@ import androidx.compose.material.icons.rounded.Undo
 import com.cyberos.launcher.themes.CompleteThemeSpec
 import com.cyberos.launcher.themes.ThemeRegistry20
 import com.cyberos.launcher.themes.ThemeCatalog
-import androidx.compose.material.icons.rounded.Undo
-import com.cyberos.launcher.themes.CompleteThemeSpec
-import com.cyberos.launcher.themes.ThemeRegistry20
 import com.cyberos.launcher.themes.ThemeCatalog100
 import com.cyberos.launcher.themes.ThemeRepository
 import com.cyberos.launcher.wallpapers.OnlineWallpaperCatalog
