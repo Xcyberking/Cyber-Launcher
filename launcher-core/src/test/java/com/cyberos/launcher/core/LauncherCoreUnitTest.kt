@@ -38,4 +38,12 @@ class LauncherCoreUnitTest {
         assertEquals("2h 15m", DeviceMetricsProvider.formatUptime((2L * 60L + 15L) * 60_000L))
         assertEquals("1d 3h", DeviceMetricsProvider.formatUptime((27L * 60L) * 60_000L))
     }
+
+    @Test
+    fun isNewerVersion_comparesSemverProperly() {
+        org.junit.Assert.assertTrue(com.cyberos.launcher.core.updater.AppUpdateManager.isNewerVersion("3.0.0", "2.0.0"))
+        org.junit.Assert.assertTrue(com.cyberos.launcher.core.updater.AppUpdateManager.isNewerVersion("2.1.0", "2.0.9"))
+        org.junit.Assert.assertFalse(com.cyberos.launcher.core.updater.AppUpdateManager.isNewerVersion("2.0.0", "2.0.0"))
+        org.junit.Assert.assertFalse(com.cyberos.launcher.core.updater.AppUpdateManager.isNewerVersion("1.9.9", "2.0.0"))
+    }
 }

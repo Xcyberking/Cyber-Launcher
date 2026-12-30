@@ -160,13 +160,23 @@ enum class GestureAction(val label: String) {
 }
 
 @Serializable
-enum class FontPreset(val label: String, val description: String) {
-    CYBER_SANS("Cyber Sans", "Clean modern geometric sans-serif"),
-    DEFAULT("System Default", "Android device default typeface"),
-    SERIF("Editorial Serif", "High-contrast classic serif typography"),
-    MONO("Tech Monospace", "Precision fixed-width hacker aesthetic"),
-    ROUNDED("Soft Rounded", "Friendly balanced rounded glyph rhythm"),
-    IMPORTED("Custom Imported", "User-imported TTF or OTF font file")
+enum class FontPreset(val label: String, val description: String, val sampleText: String = "Cyber OS") {
+    CYBER_SANS("Cyber Sans", "Clean modern geometric sans-serif", "Cyber Sans"),
+    ORBITRON("Orbitron Cyber", "Futuristic sci-fi HUD typography", "CYBER 2026"),
+    PLAYFAIR("Playfair Serif", "Luxury editorial high-contrast serif", "Brighton Style"),
+    PACIFICO("Pacifico Script", "Expressive brush cursive script", "Holiday Vibes"),
+    DANCING_SCRIPT("Dancing Script", "Elegant flowing handwritten ink", "Black Swan"),
+    FREDOKA("Fredoka Rounded", "Playful bubbly rounded glyph rhythm", "Bubbly Soft"),
+    CINZEL("Cinzel Royal", "Classic engraved display capitals", "ROYAL OS"),
+    JETBRAINS_MONO("JetBrains Mono", "Precision fixed-width hacker code", "12:30 [OS]"),
+    SPACE_GROTESK("Space Grotesk", "Sharp contemporary UI grotesque", "Space UI"),
+    RIGHTEOUS("Righteous Neon", "Bold geometric retro-future display", "NEON PULSE"),
+    COMFORTAA("Comfortaa Soft", "Minimal airy circular sans-serif", "Minimal Soft"),
+    DEFAULT("System Default", "Android device default typeface", "System Default"),
+    SERIF("Editorial Serif", "Device classic serif typography", "Editorial"),
+    MONO("Tech Monospace", "Device monospace font", "Monospace"),
+    ROUNDED("Soft Rounded", "Balanced rounded feel", "Rounded"),
+    IMPORTED("Custom Imported", "User-imported TTF or OTF font file", "Custom Font")
 }
 
 @Serializable

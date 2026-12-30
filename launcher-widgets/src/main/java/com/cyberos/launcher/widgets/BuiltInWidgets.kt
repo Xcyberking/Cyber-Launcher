@@ -830,18 +830,18 @@ private fun StackedClockWidgetContent(accent: Color, textColor: Color, fontFamil
         Text(
             text = hh,
             color = textColor,
-            fontSize = 46.sp,
+            fontSize = 36.sp,
             fontWeight = FontWeight.Black,
             fontFamily = fontFamily,
-            lineHeight = 46.sp
+            lineHeight = 36.sp
         )
         Text(
             text = mm,
             color = accent,
-            fontSize = 46.sp,
+            fontSize = 36.sp,
             fontWeight = FontWeight.Black,
             fontFamily = fontFamily,
-            lineHeight = 46.sp
+            lineHeight = 36.sp
         )
     }
 }

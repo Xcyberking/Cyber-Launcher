@@ -10,7 +10,9 @@ import androidx.compose.material.icons.rounded.Notifications
 import com.cyberos.launcher.core.model.KeyboardThemeStyle
 import com.cyberos.launcher.core.shortcuts.PinnedShortcutHelper
 import com.cyberos.launcher.gestures.CyberKeyboardService
-import com.cyberos.launcher.gestures.CyberNotificationListenerService
+import androidx.compose.material.icons.rounded.SystemUpdate
+import com.cyberos.launcher.core.updater.AppUpdateInfo
+import com.cyberos.launcher.core.updater.AppUpdateManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -57,6 +59,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -109,12 +112,13 @@ fun SettingsDashboardHost(
         if (!navController.popBackStack()) onClose()
     }
 
-    Box(
+    Surface(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
-            .navigationBarsPadding()
+            .navigationBarsPadding(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
         NavHost(navController = navController, startDestination = startRoute) {
             composable("dashboard") {
@@ -241,8 +245,9 @@ private fun SettingsDashboardMain(
         }
         item {
             CyberSectionCard("Data & About") {
+                SettingsNavRow(Icons.Rounded.SystemUpdate, "Check for Updates", "Direct in-app update from GitHub Releases", "AUTO") { onNavigate("about") }
                 SettingsNavRow(Icons.Rounded.Backup, "Backup & Restore", "Local JSON export, import & reset") { onNavigate("backup") }
-                SettingsNavRow(Icons.Rounded.Info, "About CYBER OS", "v1.0.0 • Open Source MIT • Android ${metrics.androidVersion}") { onNavigate("about") }
+                SettingsNavRow(Icons.Rounded.Info, "About CYBER OS", "v3.0.0 • Open Source MIT • Android ${metrics.androidVersion}") { onNavigate("about") }
             }
         }
     }
@@ -731,9 +736,22 @@ private fun PinnedShortcutsManagerScreen(database: CyberLauncherDatabase, onBack
 
 @Composable
 private fun AboutCyberOsScreen(deviceMetricsProvider: DeviceMetricsProvider, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val metrics = remember { deviceMetricsProvider.readMetrics() }
+    val currentVersion = remember {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.0.0"
+        }.getOrDefault("3.0.0")
+    }
+    var checking by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf("Tap below to check GitHub Releases for a newer version.") }
+    var updateInfo by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var downloading by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableStateOf(0f) }
+
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("About CYBER OS", "Open-source Android launcher", onBack) }
+        item { StudioTopBar("About CYBER OS", "Open-source Android launcher & updater", onBack) }
         item {
             CyberSectionCard {
                 Column(
@@ -751,11 +769,75 @@ private fun AboutCyberOsScreen(deviceMetricsProvider: DeviceMetricsProvider, onB
                     }
                     Spacer(Modifier.height(12.dp))
                     Text("CYBER OS LAUNCHER", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Version 2.0.0  •  MIT Open Source", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text("Version $currentVersion  •  MIT Open Source", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     Spacer(Modifier.height(6.dp))
                     Text("github.com/Xcyberking/Cyber-Launcher", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                 }
             }
+        }
+        item {
+            CyberSectionCard("In-App Software Update") {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (downloading) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { downloadProgress },
+                            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp))
+                        )
+                        Text("${(downloadProgress * 100).toInt()}% downloaded", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                    }
+                    val found = updateInfo
+                    if (found != null && found.isUpdateAvailable && !downloading) {
+                        Text("New version v${found.latestVersion} available!", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(found.releaseNotes.take(260), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(
+                            onClick = {
+                                downloading = true
+                                downloadProgress = 0f
+                                scope.launch {
+                                    AppUpdateManager.downloadApk(context, found.apkDownloadUrl, found.latestVersion) { p ->
+                                        downloadProgress = p
+                                    }.onSuccess { file ->
+                                        downloading = false
+                                        AppUpdateManager.installApk(context, file)
+                                            .onFailure { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
+                                    }.onFailure {
+                                        downloading = false
+                                        statusText = "Download failed: ${it.message}"
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Download & Install v${found.latestVersion}") }
+                    }
+                    OutlinedButton(
+                        enabled = !checking && !downloading,
+                        onClick = {
+                            checking = true
+                            statusText = "Checking GitHub Releases..."
+                            scope.launch {
+                                AppUpdateManager.checkForUpdate(currentVersion)
+                                    .onSuccess { info ->
+                                        updateInfo = info
+                                        statusText = if (info.isUpdateAvailable) {
+                                            "Update found: v${info.latestVersion} (installed: v${info.currentVersion})"
+                                        } else {
+                                            "You are on the latest version (v${info.currentVersion})."
+                                        }
+                                    }
+                                    .onFailure { statusText = "Update check failed: ${it.message}" }
+                                checking = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (checking) "Checking..." else "Check for Updates") }
+                }
+            }
+        }
+        item {
+            HonestInfoBanner(
+                "About Play Protect: Android shows unknown-app warnings for any sideloaded APK outside Google Play Store. No legitimate app can turn off Play Protect automatically. Release builds use a dedicated release keystore and official Android App Bundle (.aab) ready for Play Store publishing."
+            )
         }
         item {
             CyberSectionCard("Device Compatibility") {

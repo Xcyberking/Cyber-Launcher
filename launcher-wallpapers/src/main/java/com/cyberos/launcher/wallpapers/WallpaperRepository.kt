@@ -83,6 +83,15 @@ class WallpaperRepository(
         blurRadius: Float = 0f,
         brightness: Float = 1.0f
     ): Bitmap {
+        if (preset.id == "cosmic_planets") {
+            val bundled = runCatching {
+                BitmapFactory.decodeResource(context.resources, R.drawable.wp_cosmic_planets)
+            }.getOrNull()
+            if (bundled != null) {
+                return postProcess(bundled, blurRadius, brightness)
+            }
+        }
+
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val c1 = runCatching { Color.parseColor(preset.primaryHex) }.getOrDefault(Color.BLACK)

@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +65,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,6 +90,7 @@ import com.cyberos.launcher.icons.CyberAppIcon
 import com.cyberos.launcher.icons.IconPackManager
 import com.cyberos.launcher.themes.ThemeCatalog
 import com.cyberos.launcher.themes.ThemeRepository
+import com.cyberos.launcher.wallpapers.OnlineWallpaperCatalog
 import com.cyberos.launcher.wallpapers.WallpaperCatalog
 import com.cyberos.launcher.wallpapers.WallpaperRepository
 import com.cyberos.launcher.wallpapers.WallpaperRotationWorker
@@ -97,9 +100,35 @@ import com.cyberos.launcher.widgets.WidgetStyleParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private data class ThemeBundleMeta(
+    val themeId: String,
+    val wallpaperId: String,
+    val iconPack: BuiltInIconPackStyle,
+    val font: FontPreset,
+    val clockLabel: String = "10:00",
+    val tag: String = "COMPLETE"
+)
+
+private val completeThemeBundles = mapOf(
+    "cosmic_space" to ThemeBundleMeta("cosmic_space", "cosmic_planets", BuiltInIconPackStyle.IOS_DARK_GLASS, FontPreset.SPACE_GROTESK, "10:00", "SPACE"),
+    "ios_dark_glass" to ThemeBundleMeta("ios_dark_glass", "ios_obsidian_mist", BuiltInIconPackStyle.IOS_DARK_GLASS, FontPreset.CYBER_SANS, "03:36", "iOS"),
+    "dark_rainbow" to ThemeBundleMeta("dark_rainbow", "dark_rainbow_prism", BuiltInIconPackStyle.RAINBOW_DARK, FontPreset.RIGHTEOUS, "12:30", "PRISM"),
+    "sage_mint" to ThemeBundleMeta("sage_mint", "sage_botanical", BuiltInIconPackStyle.SAGE_MINT, FontPreset.COMFORTAA, "12:56", "BOTANIC"),
+    "periwinkle_pastel" to ThemeBundleMeta("periwinkle_pastel", "periwinkle_aura", BuiltInIconPackStyle.PASTEL_GLASS, FontPreset.FREDOKA, "22:19", "PASTEL"),
+    "cyber_blue" to ThemeBundleMeta("cyber_blue", "cyber_horizon", BuiltInIconPackStyle.NEON_CYBER, FontPreset.ORBITRON, "09:42", "CYBER"),
+    "amoled_pure" to ThemeBundleMeta("amoled_pure", "pure_amoled_grid", BuiltInIconPackStyle.MONOCHROME, FontPreset.JETBRAINS_MONO, "00:00", "AMOLED"),
+    "aurora_gradient" to ThemeBundleMeta("aurora_gradient", "deep_blue_wave", BuiltInIconPackStyle.NEON_CYBER, FontPreset.SPACE_GROTESK, "07:06", "WAVE"),
+    "indigo_eclipse" to ThemeBundleMeta("dark_obsidian", "indigo_eclipse", BuiltInIconPackStyle.RAINBOW_DARK, FontPreset.CINZEL, "11:11", "ROYAL"),
+    "white_minimal" to ThemeBundleMeta("white_minimal", "white_minimal_wp", BuiltInIconPackStyle.PASTEL_GLASS, FontPreset.COMFORTAA, "08:00", "MINIMAL"),
+    "light_studio" to ThemeBundleMeta("light_studio", "white_minimal_wp", BuiltInIconPackStyle.SYSTEM, FontPreset.PLAYFAIR, "09:30", "LIGHT"),
+    "black_carbon" to ThemeBundleMeta("black_carbon", "carbon_minimal", BuiltInIconPackStyle.MONOCHROME, FontPreset.ORBITRON, "23:59", "CARBON"),
+    "cyber_glass" to ThemeBundleMeta("cyber_glass", "electric_matrix", BuiltInIconPackStyle.IOS_DARK_GLASS, FontPreset.JETBRAINS_MONO, "14:20", "GLASS")
+)
 
 @Composable
 fun ThemeStudioScreen(
@@ -111,6 +140,7 @@ fun ThemeStudioScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val themeRepo = remember { ThemeRepository(database) }
+    val wpRepo = remember { WallpaperRepository(context, database) }
     var allThemes by remember { mutableStateOf(ThemeCatalog.builtInThemes) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
@@ -120,9 +150,14 @@ fun ThemeStudioScreen(
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("Theme Studio", "AMOLED, Light, Dark, Gradient & Glass", onBack) }
+        item { StudioTopBar("Theme Store", "Full themes: Wallpaper + Icons + Font + Colors", onBack) }
         item {
-            CyberSectionCard("Mode & Schedule") {
+            HonestInfoBanner(
+                "Tapping any Theme Card applies the FULL theme bundle at once: matching HD wallpaper (Home & Lock), matching Icon Pack, matching Real Font, and theme colors!"
+            )
+        }
+        item {
+            CyberSectionCard("Mode & Accent") {
                 SettingsChipRow(
                     title = "Theme Mode",
                     items = ThemeMode.entries,
@@ -130,94 +165,163 @@ fun ThemeStudioScreen(
                     labelOf = { it.label },
                     onSelect = { mode -> scope.launch { prefs.updateSettings { it.copy(themeMode = mode) } } }
                 )
-                if (settings.themeMode == ThemeMode.SCHEDULED) {
-                    SettingsSliderRow(
-                        title = "Auto Dark Starts",
-                        valueLabel = "${settings.autoDarkStartHour}:00",
-                        value = settings.autoDarkStartHour.toFloat(),
-                        range = 16f..23f,
-                        onValueChange = { h -> scope.launch { prefs.updateSettings { it.copy(autoDarkStartHour = h.toInt()) } } }
-                    )
-                    SettingsSliderRow(
-                        title = "Auto Dark Ends",
-                        valueLabel = "${settings.autoDarkEndHour}:00",
-                        value = settings.autoDarkEndHour.toFloat(),
-                        range = 4f..10f,
-                        onValueChange = { h -> scope.launch { prefs.updateSettings { it.copy(autoDarkEndHour = h.toInt()) } } }
-                    )
-                }
-            }
-        }
-        item {
-            CyberSectionCard("Accent Color") {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(ThemeCatalog.accentPalette) { hex ->
-                        AccentColorSwatch(
-                            hex = hex,
-                            selected = settings.accentHex.equals(hex, ignoreCase = true),
-                            onClick = { scope.launch { prefs.updateSettings { it.copy(accentHex = hex) } } }
-                        )
+                        AccentColorSwatch(hex, settings.accentHex.equals(hex, true)) {
+                            scope.launch { prefs.updateSettings { it.copy(accentHex = hex) } }
+                        }
                     }
                 }
             }
         }
         item {
-            CyberSectionCard("Theme Presets") {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    allThemes.chunked(2).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            row.forEach { theme ->
-                                val active = settings.activeThemeId == theme.id
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(ColorUtils.parseHex(theme.surfaceHex))
-                                        .border(
-                                            if (active) 2.dp else 1.dp,
-                                            if (active) ColorUtils.parseHex(theme.primaryHex) else Color.White.copy(alpha = 0.1f),
-                                            RoundedCornerShape(18.dp)
+            Text(
+                text = "COMPLETE THEME PACKS",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
+                modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp)
+            )
+        }
+        items(allThemes.chunked(2)) { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                row.forEach { theme ->
+                    val bundle = completeThemeBundles[theme.id]
+                    val wpPreset = remember(bundle?.wallpaperId) {
+                        WallpaperCatalog.presets.firstOrNull { it.id == bundle?.wallpaperId }
+                            ?: WallpaperCatalog.presets.first()
+                    }
+                    var previewBmp by remember(theme.id) { mutableStateOf<Bitmap?>(null) }
+                    LaunchedEffect(theme.id) {
+                        previewBmp = withContext(Dispatchers.Default) {
+                            wpRepo.renderProceduralBitmap(wpPreset, 320, 560)
+                        }
+                    }
+                    val active = settings.activeThemeId == theme.id
+                    val themeFont = remember(bundle?.font) {
+                        FontManager.resolveFontFamily(bundle?.font ?: FontPreset.CYBER_SANS)
+                    }
+                    val accentColor = ColorUtils.parseHex(theme.primaryHex)
+
+                    // Tall real smartphone mockup card!
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(276.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(ColorUtils.parseHex(theme.backgroundHex))
+                            .border(
+                                width = if (active) 2.5.dp else 1.dp,
+                                color = if (active) accentColor else Color.White.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(24.dp)
+                            )
+                            .clickable {
+                                scope.launch {
+                                    prefs.updateSettings {
+                                        it.copy(
+                                            activeThemeId = theme.id,
+                                            accentHex = theme.primaryHex,
+                                            themeMode = theme.mode,
+                                            builtInIconPack = bundle?.iconPack ?: it.builtInIconPack,
+                                            iconPackPackage = "",
+                                            fontPreset = bundle?.font ?: it.fontPreset,
+                                            widgetFontPreset = bundle?.font ?: it.widgetFontPreset
                                         )
-                                        .clickable {
-                                            scope.launch {
-                                                prefs.updateSettings {
-                                                    it.copy(
-                                                        activeThemeId = theme.id,
-                                                        accentHex = theme.primaryHex,
-                                                        themeMode = theme.mode
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        .padding(12.dp)
-                                ) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Box(Modifier.size(18.dp).clip(CircleShape).background(ColorUtils.parseHex(theme.primaryHex)))
-                                        Box(Modifier.size(18.dp).clip(CircleShape).background(ColorUtils.parseHex(theme.backgroundHex)))
-                                        Box(Modifier.size(18.dp).clip(CircleShape).background(ColorUtils.parseHex(theme.secondaryHex)))
                                     }
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(
-                                        theme.name,
-                                        color = ColorUtils.parseHex(theme.onBackgroundHex),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        theme.mode.label,
-                                        color = ColorUtils.parseHex(theme.onSurfaceHex),
-                                        fontSize = 10.sp
-                                    )
+                                    if (bundle != null) {
+                                        wpRepo.applyPreset(wpPreset, WallpaperTarget.BOTH)
+                                    }
+                                    Toast.makeText(context, "Applied full theme: ${theme.name}!", Toast.LENGTH_SHORT).show()
                                 }
                             }
-                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                    ) {
+                        previewBmp?.let {
+                            Image(it.asImageBitmap(), theme.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        }
+                        // Dark scrim for legibility
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent, Color.Black.copy(alpha = 0.78f))
+                                    )
+                                )
+                        )
+                        // Top badge
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) accentColor else Color.Black.copy(alpha = 0.6f))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = if (active) "ACTIVE" else (bundle?.tag ?: "CUSTOM"),
+                                color = Color.White,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        // Mini live lock-clock preview inside phone card
+                        Column(
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = 34.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = bundle?.clockLabel ?: "10:00",
+                                color = Color.White,
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = themeFont
+                            )
+                            Text("Wed, Dec 30", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp, fontFamily = themeFont)
+                        }
+                        // Mini styled icons row preview
+                        Row(
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 66.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(Color(0xFF2563EB), Color(0xFF10B981), Color(0xFFEC4899), Color(0xFFF59E0B)).forEach { c ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0xCC111318))
+                                        .border(1.dp, if (theme.id == "dark_rainbow") c else Color.White.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(Modifier.size(10.dp).clip(CircleShape).background(c))
+                                }
+                            }
+                        }
+                        // Bottom label & Apply button
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .fillMaxWidth()
+                                .padding(12.dp)
+                        ) {
+                            Text(theme.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                text = "${bundle?.iconPack?.label ?: "Custom"} • ${bundle?.font?.label ?: "Font"}",
+                                color = Color.White.copy(alpha = 0.78f),
+                                fontSize = 9.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         item {
@@ -232,15 +336,14 @@ fun ThemeStudioScreen(
                         Text("Create")
                     }
                     OutlinedButton(onClick = { showImportDialog = true }, modifier = Modifier.weight(1f)) {
-                        Text("Import JSON")
+                        Text("Import")
                     }
                     OutlinedButton(
                         onClick = {
                             val current = allThemes.firstOrNull { it.id == settings.activeThemeId } ?: ThemeCatalog.cyberBlue
-                            val exported = themeRepo.exportThemeJson(current)
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText("CyberTheme", exported))
-                            Toast.makeText(context, "Theme JSON copied to clipboard", Toast.LENGTH_SHORT).show()
+                            cm.setPrimaryClip(ClipData.newPlainText("CyberTheme", themeRepo.exportThemeJson(current)))
+                            Toast.makeText(context, "Theme JSON copied", Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.weight(1f)
                     ) { Text("Export") }
@@ -306,7 +409,7 @@ fun ThemeStudioScreen(
                             }
                             showImportDialog = false
                         }
-                        .onFailure { Toast.makeText(context, "Invalid theme JSON: ${it.message}", Toast.LENGTH_SHORT).show() }
+                        .onFailure { Toast.makeText(context, "Invalid JSON: ${it.message}", Toast.LENGTH_SHORT).show() }
                 }) { Text("Import") }
             },
             dismissButton = { TextButton(onClick = { showImportDialog = false }) { Text("Cancel") } }
@@ -353,36 +456,34 @@ fun IconStudioScreen(
             CyberSectionCard("Built-In Icon Packs") {
                 BuiltInIconPackStyle.entries.forEach { packStyle ->
                     val selected = settings.builtInIconPack == packStyle && settings.iconPackPackage.isBlank()
-                    val previewApp = apps.firstOrNull()
+                    val previewApps = apps.take(3)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
                                 scope.launch {
-                                    prefs.updateSettings {
-                                        it.copy(builtInIconPack = packStyle, iconPackPackage = "")
-                                    }
+                                    prefs.updateSettings { it.copy(builtInIconPack = packStyle, iconPackPackage = "") }
                                 }
                             }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            if (previewApp != null) {
-                                CyberAppIcon(
-                                    app = previewApp,
-                                    size = 44.dp,
-                                    iconShape = settings.iconShape,
-                                    iconPackManager = iconPackManager,
-                                    builtInStyle = packStyle,
-                                    badgeCount = if (settings.showNotificationBadges && packStyle == BuiltInIconPackStyle.IOS_DARK_GLASS) 3 else 0
-                                )
-                                Spacer(Modifier.width(12.dp))
-                            }
-                            Column {
-                                Text(packStyle.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                Text(packStyle.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(packStyle.label, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(packStyle.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                previewApps.forEachIndexed { idx, app ->
+                                    CyberAppIcon(
+                                        app = app,
+                                        size = 38.dp,
+                                        iconShape = settings.iconShape,
+                                        iconPackManager = iconPackManager,
+                                        builtInStyle = packStyle,
+                                        badgeCount = if (settings.showNotificationBadges && idx == 0 && packStyle == BuiltInIconPackStyle.IOS_DARK_GLASS) 3 else 0
+                                    )
+                                }
                             }
                         }
                         if (selected) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
@@ -398,47 +499,22 @@ fun IconStudioScreen(
         }
         item {
             CyberSectionCard("Icon Shape & Size") {
-                SettingsChipRow(
-                    title = "Icon Shape",
-                    items = IconShape.entries,
-                    selected = settings.iconShape,
-                    labelOf = { it.label },
-                    onSelect = { s -> scope.launch { prefs.updateSettings { it.copy(iconShape = s) } } }
-                )
-                SettingsSliderRow(
-                    title = "Icon Size",
-                    valueLabel = "${settings.iconSizeDp.toInt()} dp",
-                    value = settings.iconSizeDp,
-                    range = 40f..68f,
-                    onValueChange = { v -> scope.launch { prefs.updateSettings { it.copy(iconSizeDp = v) } } }
-                )
-                SettingsSliderRow(
-                    title = "Icon Spacing",
-                    valueLabel = "${settings.iconSpacingDp.toInt()} dp",
-                    value = settings.iconSpacingDp,
-                    range = 2f..18f,
-                    onValueChange = { v -> scope.launch { prefs.updateSettings { it.copy(iconSpacingDp = v) } } }
-                )
-                SettingsToggleRow(
-                    title = "Show App Labels",
-                    checked = settings.showLabels,
-                    onCheckedChange = { c -> scope.launch { prefs.updateSettings { it.copy(showLabels = c) } } }
-                )
+                SettingsChipRow("Icon Shape", IconShape.entries, settings.iconShape, { it.label }) { s ->
+                    scope.launch { prefs.updateSettings { it.copy(iconShape = s) } }
+                }
+                SettingsSliderRow("Icon Size", "${settings.iconSizeDp.toInt()} dp", settings.iconSizeDp, 40f..68f) { v ->
+                    scope.launch { prefs.updateSettings { it.copy(iconSizeDp = v) } }
+                }
+                SettingsSliderRow("Icon Spacing", "${settings.iconSpacingDp.toInt()} dp", settings.iconSpacingDp, 2f..18f) { v ->
+                    scope.launch { prefs.updateSettings { it.copy(iconSpacingDp = v) } }
+                }
+                SettingsToggleRow("Show App Labels", checked = settings.showLabels) { c ->
+                    scope.launch { prefs.updateSettings { it.copy(showLabels = c) } }
+                }
             }
         }
         item {
-            CyberSectionCard("Installed Icon Packs") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable {
-                        iconPackManager.clearCachedPack()
-                        scope.launch { prefs.updateSettings { it.copy(iconPackPackage = "") } }
-                    }.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("System Default Icons", style = MaterialTheme.typography.titleSmall)
-                    if (settings.iconPackPackage.isBlank()) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
-                }
+            CyberSectionCard("Installed Third-Party Icon Packs") {
                 if (iconPacks.isEmpty()) {
                     Text(
                         "No third-party icon packs installed yet. Install any ADW/Nova-compatible icon pack to select it here.",
@@ -457,7 +533,7 @@ fun IconStudioScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text(pack.label, style = MaterialTheme.typography.titleSmall)
+                                Text(pack.label, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleSmall)
                                 Text(pack.packageName, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                             }
                             if (settings.iconPackPackage == pack.packageName) {
@@ -470,7 +546,7 @@ fun IconStudioScreen(
                     onClick = {
                         scope.launch {
                             database.appOverrideDao().clearAllCustomIcons()
-                            prefs.updateSettings { it.copy(iconPackPackage = "", iconShape = IconShape.SQUIRCLE, iconSizeDp = 54f) }
+                            prefs.updateSettings { it.copy(iconPackPackage = "", builtInIconPack = BuiltInIconPackStyle.IOS_DARK_GLASS, iconShape = IconShape.SQUIRCLE, iconSizeDp = 54f) }
                             Toast.makeText(context, "Icons reset to default", Toast.LENGTH_SHORT).show()
                         }
                     },
@@ -503,7 +579,7 @@ fun IconStudioScreen(
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(app.displayLabel, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(app.displayLabel, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("Tap to pick gallery icon", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         }
                         Icon(Icons.Rounded.Image, null, tint = MaterialTheme.colorScheme.primary)
@@ -539,13 +615,25 @@ fun FontStudioScreen(
         FontManager.resolveFontFamily(settings.fontPreset, settings.importedFontPath)
     }
 
+    val galleryFonts = remember {
+        listOf(
+            FontPreset.ORBITRON,
+            FontPreset.PLAYFAIR,
+            FontPreset.PACIFICO,
+            FontPreset.DANCING_SCRIPT,
+            FontPreset.FREDOKA,
+            FontPreset.CINZEL,
+            FontPreset.JETBRAINS_MONO,
+            FontPreset.SPACE_GROTESK,
+            FontPreset.RIGHTEOUS,
+            FontPreset.COMFORTAA,
+            FontPreset.DEFAULT,
+            FontPreset.IMPORTED
+        )
+    }
+
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("Font Studio", "Launcher & widget typography engine", onBack) }
-        item {
-            HonestInfoBanner(
-                "Font changes apply across CYBER OS Launcher and its built-in widgets. System-wide font replacement across other apps requires device/manufacturer theme engine support."
-            )
-        }
+        item { StudioTopBar("Font Store", "10 real bundled TTF fonts + custom import", onBack) }
         item {
             CyberSectionCard("Live Preview") {
                 Column(modifier = Modifier.padding(18.dp)) {
@@ -558,71 +646,103 @@ fun FontStudioScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "The quick brown fox jumps over the lazy dog • 01:23:45",
+                        "Active: ${settings.fontPreset.label} • 12:30:45",
                         fontFamily = previewFamily,
                         fontSize = (14f * settings.fontSizeScale).sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
         }
         item {
-            CyberSectionCard("Launcher Font Style") {
-                FontPreset.entries.forEach { preset ->
+            Text(
+                text = "REAL FONT GALLERY",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
+                modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp)
+            )
+        }
+        items(galleryFonts.chunked(2)) { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                pair.forEach { preset ->
                     val selected = settings.fontPreset == preset
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            if (preset == FontPreset.IMPORTED && settings.importedFontPath.isBlank()) {
-                                fontPicker.launch("*/*")
-                            } else {
-                                scope.launch { prefs.updateSettings { it.copy(fontPreset = preset) } }
+                    val cardFont = remember(preset, settings.importedFontPath) {
+                        FontManager.resolveFontFamily(preset, settings.importedFontPath)
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(106.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(
+                                if (selected) 2.dp else 1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                RoundedCornerShape(20.dp)
+                            )
+                            .clickable {
+                                if (preset == FontPreset.IMPORTED && settings.importedFontPath.isBlank()) {
+                                    fontPicker.launch("*/*")
+                                } else {
+                                    scope.launch {
+                                        prefs.updateSettings { it.copy(fontPreset = preset, widgetFontPreset = preset) }
+                                    }
+                                    Toast.makeText(context, "Font applied: ${preset.label}", Toast.LENGTH_SHORT).show()
+                                }
                             }
-                        }.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(preset.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text(preset.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                        }
-                        if (selected) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = preset.sampleText,
+                            fontFamily = cardFont,
+                            fontSize = 20.sp,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (selected) "✓ ${preset.label}" else preset.label,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
                     }
                 }
-                Button(
-                    onClick = { fontPicker.launch("*/*") },
-                    modifier = Modifier.fillMaxWidth().padding(14.dp)
-                ) {
-                    Icon(Icons.Rounded.FontDownload, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Import TTF / OTF Font File")
-                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         item {
-            CyberSectionCard("Size, Weight & Widgets") {
-                SettingsSliderRow(
-                    title = "Font Size Scale",
-                    valueLabel = "${(settings.fontSizeScale * 100).toInt()}%",
-                    value = settings.fontSizeScale,
-                    range = 0.85f..1.30f,
-                    onValueChange = { v -> scope.launch { prefs.updateSettings { it.copy(fontSizeScale = v) } } }
-                )
-                SettingsSliderRow(
-                    title = "Font Weight",
-                    valueLabel = settings.fontWeight.toString(),
-                    value = settings.fontWeight.toFloat(),
-                    range = 300f..800f,
-                    steps = 4,
-                    onValueChange = { v -> scope.launch { prefs.updateSettings { it.copy(fontWeight = v.toInt()) } } }
-                )
-                SettingsChipRow(
-                    title = "Widget Typography",
-                    items = FontPreset.entries,
-                    selected = settings.widgetFontPreset,
-                    labelOf = { it.label },
-                    onSelect = { p -> scope.launch { prefs.updateSettings { it.copy(widgetFontPreset = p) } } }
-                )
+            Button(
+                onClick = { fontPicker.launch("*/*") },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Icon(Icons.Rounded.FontDownload, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Import Custom .TTF / .OTF Font")
             }
+        }
+        item {
+            CyberSectionCard("Size, Weight & Notice") {
+                SettingsSliderRow("Font Size Scale", "${(settings.fontSizeScale * 100).toInt()}%", settings.fontSizeScale, 0.85f..1.30f) { v ->
+                    scope.launch { prefs.updateSettings { it.copy(fontSizeScale = v) } }
+                }
+                SettingsSliderRow("Font Weight", settings.fontWeight.toString(), settings.fontWeight.toFloat(), 300f..800f, 4) { v ->
+                    scope.launch { prefs.updateSettings { it.copy(fontWeight = v.toInt()) } }
+                }
+            }
+            HonestInfoBanner(
+                "Fonts apply across CYBER OS Launcher, its App Drawer, Control Center, and all 17 built-in widgets. System-wide font replacement in other apps requires OEM theme support."
+            )
         }
     }
 }
@@ -639,6 +759,7 @@ fun WallpaperStudioScreen(
     val repo = remember { WallpaperRepository(context, database) }
     val entities by database.wallpaperDao().observeAll().collectAsState(initial = emptyList())
     var selectedTarget by remember { mutableStateOf(WallpaperTarget.BOTH) }
+    var selectedCategory by remember { mutableStateOf("All") }
     var gradStart by remember { mutableStateOf("#020617") }
     var gradEnd by remember { mutableStateOf("#1D4ED8") }
 
@@ -652,93 +773,106 @@ fun WallpaperStudioScreen(
                 repo.saveCustomPhoto(uri, "Photo ${System.currentTimeMillis() % 1000}")
                     .onSuccess { entity ->
                         repo.applyEntity(entity, selectedTarget, settings.wallpaperBlurRadius, settings.wallpaperBrightness)
-                        Toast.makeText(context, "Custom photo applied to ${selectedTarget.label}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Applied to ${selectedTarget.label}", Toast.LENGTH_SHORT).show()
                     }
                     .onFailure { Toast.makeText(context, "Failed: ${it.message}", Toast.LENGTH_SHORT).show() }
             }
         }
     }
 
+    val onlineItems = remember(selectedCategory) {
+        if (selectedCategory == "All") OnlineWallpaperCatalog.items
+        else OnlineWallpaperCatalog.items.filter { it.category.equals(selectedCategory, ignoreCase = true) }
+    }
+
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("Wallpaper Studio", "HD procedural, live, gradient & photo wallpapers", onBack) }
+        item { StudioTopBar("Wallpaper Store", "Real HD 4K photos, Cosmic Art & Live", onBack) }
         item {
             CyberSectionCard("Apply Target & Effects") {
-                SettingsChipRow(
-                    title = "Set Wallpaper For",
-                    items = WallpaperTarget.entries,
-                    selected = selectedTarget,
-                    labelOf = { it.label },
-                    onSelect = { selectedTarget = it }
-                )
-                SettingsSliderRow(
-                    title = "Blur Radius",
-                    valueLabel = "${settings.wallpaperBlurRadius.toInt()}",
-                    value = settings.wallpaperBlurRadius,
-                    range = 0f..25f,
-                    onValueChange = { v -> scope.launch { prefs.updateSettings { it.copy(wallpaperBlurRadius = v) } } }
-                )
-                SettingsSliderRow(
-                    title = "Brightness",
-                    valueLabel = "${(settings.wallpaperBrightness * 100).toInt()}%",
-                    value = settings.wallpaperBrightness,
-                    range = 0.4f..1.4f,
-                    onValueChange = { v -> scope.launch { prefs.updateSettings { it.copy(wallpaperBrightness = v) } } }
-                )
-                SettingsToggleRow(
-                    title = "Auto-Rotate Wallpapers",
-                    subtitle = "Rotates favorites using WorkManager every ${settings.wallpaperRotateIntervalHours}h",
-                    checked = settings.wallpaperAutoRotate,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            prefs.updateSettings { it.copy(wallpaperAutoRotate = enabled) }
-                            WallpaperRotationWorker.schedule(context, enabled, settings.wallpaperRotateIntervalHours)
-                        }
+                SettingsChipRow("Set Wallpaper For", WallpaperTarget.entries, selectedTarget, { it.label }) { selectedTarget = it }
+                SettingsSliderRow("Blur Radius", "${settings.wallpaperBlurRadius.toInt()}", settings.wallpaperBlurRadius, 0f..25f) { v ->
+                    scope.launch { prefs.updateSettings { it.copy(wallpaperBlurRadius = v) } }
+                }
+                SettingsSliderRow("Brightness", "${(settings.wallpaperBrightness * 100).toInt()}%", settings.wallpaperBrightness, 0.4f..1.4f) { v ->
+                    scope.launch { prefs.updateSettings { it.copy(wallpaperBrightness = v) } }
+                }
+                SettingsToggleRow("Auto-Rotate Wallpapers", "Rotates favorites using WorkManager", settings.wallpaperAutoRotate) { enabled ->
+                    scope.launch {
+                        prefs.updateSettings { it.copy(wallpaperAutoRotate = enabled) }
+                        WallpaperRotationWorker.schedule(context, enabled, settings.wallpaperRotateIntervalHours)
                     }
-                )
+                }
                 Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.Image, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Custom Photo")
+                        Text("Gallery")
                     }
                     OutlinedButton(onClick = { SystemActionsHelper.openLiveWallpaperPicker(context) }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.Wallpaper, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Live Wallpaper")
+                        Text("Live")
                     }
                 }
             }
         }
         item {
-            CyberSectionCard("Gradient Creator") {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsChipRow("HD Photo Categories", OnlineWallpaperCatalog.categories, selectedCategory, { it }) {
+                selectedCategory = it
+            }
+        }
+        items(onlineItems.chunked(2)) { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                pair.forEach { item ->
+                    var thumb by remember(item.id) { mutableStateOf<Bitmap?>(null) }
+                    LaunchedEffect(item.id) {
+                        val cache = File(context.cacheDir, "wp_thumbs/${item.id}.jpg")
+                        thumb = OnlineWallpaperCatalog.loadBitmap(item.thumbUrl, cache)
+                    }
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(72.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Brush.linearGradient(listOf(ColorUtils.parseHex(gradStart), ColorUtils.parseHex(gradEnd))))
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = gradStart, onValueChange = { gradStart = it }, label = { Text("Start hex") }, modifier = Modifier.weight(1f), singleLine = true)
-                        OutlinedTextField(value = gradEnd, onValueChange = { gradEnd = it }, label = { Text("End hex") }, modifier = Modifier.weight(1f), singleLine = true)
-                    }
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                val bmp = repo.renderGradientBitmap(gradStart, gradEnd, 135f, 1080, 2400, settings.wallpaperBlurRadius, settings.wallpaperBrightness)
-                                repo.applyBitmap(bmp, selectedTarget)
-                                repo.saveGradientPreset("Gradient $gradStart", gradStart, gradEnd)
-                                Toast.makeText(context, "Gradient wallpaper applied!", Toast.LENGTH_SHORT).show()
+                            .weight(1f)
+                            .height(210.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(0xFF141925))
+                            .clickable {
+                                scope.launch {
+                                    Toast.makeText(context, "Downloading HD ${item.title}...", Toast.LENGTH_SHORT).show()
+                                    val fullFile = File(context.filesDir, "wallpapers/${item.id}.jpg")
+                                    val bmp = OnlineWallpaperCatalog.loadBitmap(item.fullUrl, fullFile)
+                                    if (bmp != null) {
+                                        repo.applyBitmap(bmp, selectedTarget)
+                                            .onSuccess { Toast.makeText(context, "${item.title} applied!", Toast.LENGTH_SHORT).show() }
+                                            .onFailure { Toast.makeText(context, "Error: ${it.message}", Toast.LENGTH_SHORT).show() }
+                                    } else {
+                                        Toast.makeText(context, "No internet connection to fetch wallpaper", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Generate & Apply Gradient") }
+                    ) {
+                        thumb?.let {
+                            Image(it.asImageBitmap(), item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.BottomCenter)
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))))
+                                .padding(10.dp)
+                        ) {
+                            Text(item.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(item.category, color = Color(0xFF93C5FD), fontSize = 10.sp)
+                        }
+                    }
                 }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         item {
-            CyberSectionCard("Offline HD Collection (${entities.size})") {
+            CyberSectionCard("Offline Bundled Collection (${entities.size})") {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     entities.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -799,6 +933,34 @@ fun WallpaperStudioScreen(
                 }
             }
         }
+        item {
+            CyberSectionCard("Gradient Creator") {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(72.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Brush.linearGradient(listOf(ColorUtils.parseHex(gradStart), ColorUtils.parseHex(gradEnd))))
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = gradStart, onValueChange = { gradStart = it }, label = { Text("Start hex") }, modifier = Modifier.weight(1f), singleLine = true)
+                        OutlinedTextField(value = gradEnd, onValueChange = { gradEnd = it }, label = { Text("End hex") }, modifier = Modifier.weight(1f), singleLine = true)
+                    }
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                val bmp = repo.renderGradientBitmap(gradStart, gradEnd, 135f, 1080, 2400, settings.wallpaperBlurRadius, settings.wallpaperBrightness)
+                                repo.applyBitmap(bmp, selectedTarget)
+                                repo.saveGradientPreset("Gradient $gradStart", gradStart, gradEnd)
+                                Toast.makeText(context, "Gradient applied!", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Generate & Apply Gradient") }
+                }
+            }
+        }
     }
 }
 
@@ -815,10 +977,10 @@ fun WidgetStudioScreen(
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("Widget Studio", "Live built-in & third-party Android widgets", onBack) }
+        item { StudioTopBar("Widget Studio", "17 live built-in & third-party Android widgets", onBack) }
         item {
             HonestInfoBanner(
-                "Tap any widget below to add it directly to Page 1 of your actual home screen. For third-party Android AppWidgets, long-press empty space on Home → Widgets → Add Third-Party Android Widget."
+                "Tap Add to place any widget directly on your home screen. For third-party Android widgets, long-press empty space on Home → Widgets → Add Third-Party Android Widget."
             )
         }
         items(BuiltInWidgetType.entries) { wt ->
@@ -826,7 +988,7 @@ fun WidgetStudioScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (wt.defaultSpanY == 1) 82.dp else 140.dp)
+                        .height(if (wt.defaultSpanY == 1) 86.dp else 156.dp)
                         .padding(12.dp)
                 ) {
                     CyberBuiltInWidgetCard(
@@ -880,7 +1042,7 @@ fun LockScreenStudioScreen(
         item { StudioTopBar("Lock Screen Studio", "Official Android lock screen integrations", onBack) }
         item {
             HonestInfoBanner(
-                "Android's security model does not permit third-party launchers to replace the secure system keyguard. CYBER OS provides real lock screen wallpaper setup, style previews, and direct links to official manufacturer lock screen, notification, and shortcut settings."
+                "Android's security model does not permit third-party launchers to replace the secure system keyguard. CYBER OS provides real lock screen wallpaper setup, style previews, and direct links to official manufacturer lock screen settings."
             )
         }
         item {
@@ -913,18 +1075,12 @@ fun LockScreenStudioScreen(
         }
         item {
             CyberSectionCard("Clock Design") {
-                SettingsChipRow(
-                    title = "Clock Style",
-                    items = ClockStyle.entries,
-                    selected = settings.lockClockStyle,
-                    labelOf = { it.label },
-                    onSelect = { s -> scope.launch { prefs.updateSettings { it.copy(lockClockStyle = s) } } }
-                )
-                SettingsToggleRow(
-                    title = "Show Date in Preview",
-                    checked = settings.lockShowDate,
-                    onCheckedChange = { c -> scope.launch { prefs.updateSettings { it.copy(lockShowDate = c) } } }
-                )
+                SettingsChipRow("Clock Style", ClockStyle.entries, settings.lockClockStyle, { it.label }) { s ->
+                    scope.launch { prefs.updateSettings { it.copy(lockClockStyle = s) } }
+                }
+                SettingsToggleRow("Show Date in Preview", checked = settings.lockShowDate) { c ->
+                    scope.launch { prefs.updateSettings { it.copy(lockShowDate = c) } }
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
