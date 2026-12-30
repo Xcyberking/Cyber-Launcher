@@ -13,6 +13,7 @@ import com.cyberos.launcher.gestures.CyberKeyboardService
 import androidx.compose.material.icons.rounded.SystemUpdate
 import com.cyberos.launcher.core.updater.AppUpdateInfo
 import com.cyberos.launcher.core.updater.AppUpdateManager
+import com.cyberos.launcher.gestures.CyberNotificationListenerService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
