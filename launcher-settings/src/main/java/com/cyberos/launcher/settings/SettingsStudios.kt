@@ -150,7 +150,7 @@ fun ThemeStudioScreen(
     val themeRepo = remember { ThemeRepository(database) }
     val wpRepo = remember { WallpaperRepository(context, database) }
     var selectedCategory by remember { mutableStateOf("All") }
-    var rearrangeLayout by remember { mutableStateOf(true) }
+    var rearrangeLayout by remember { mutableStateOf(false) }
     var applyWallpaper by remember { mutableStateOf(true) }
     var applyingId by remember { mutableStateOf<String?>(null) }
     var previewSpec by remember { mutableStateOf<CompleteThemeSpec?>(null) }
@@ -172,7 +172,7 @@ fun ThemeStudioScreen(
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 84.dp)) {
-        item { StudioTopBar("Theme Engine (20 Complete)", "Transforms Home, Icons, Widgets, Dock & Fonts", onBack) }
+        item { StudioTopBar("Theme Engine (${ThemeRegistry20.all20.size} Complete)", "Emerald Hex, Matte, Glass, Neo, Dot Mesh & More", onBack) }
         item {
             CyberSectionCard("Apply Options & Rollback") {
                 SettingsToggleRow(

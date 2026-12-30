@@ -36,6 +36,12 @@ enum class WallpaperTarget(val label: String, val flag: Int) {
 
 object WallpaperCatalog {
     val presets: List<WallpaperPreset> = listOf(
+        WallpaperPreset("emerald_hex_wave", "Emerald Hex Wave", "emerald_hex_wave", "#0B0F10", "#050708", "#10B981"),
+        WallpaperPreset("matte_stone_grey", "Matte Stone Grey", "matte_stone", "#B8B9B4", "#A4A6A0", "#EF4444"),
+        WallpaperPreset("clean_glass_blur", "Clean White Glass", "glass_blur", "#C9CED6", "#8B95A5", "#3B82F6"),
+        WallpaperPreset("light_soft_neo", "Light Soft Neo", "solid_soft", "#ECEEF2", "#E2E6EC", "#111827"),
+        WallpaperPreset("slate_neumorphic", "Slate Neumorphic", "solid_soft", "#46535E", "#38444E", "#60A5FA"),
+        WallpaperPreset("carbon_dot_mesh", "Carbon Dot Mesh", "carbon_mesh", "#0B0C0F", "#000000", "#FFFFFF"),
         WallpaperPreset("cosmic_planets", "Cosmic Planets", "planets", "#15171C", "#232730", "#F97316"),
         WallpaperPreset("ios_obsidian_mist", "iOS Obsidian Mist", "obsidian_mist", "#0A0B0E", "#2C303A", "#FFFFFF"),
         WallpaperPreset("dark_rainbow_prism", "Dark Rainbow Prism", "rainbow_prism", "#000000", "#110B1E", "#EC4899"),
@@ -104,6 +110,108 @@ class WallpaperRepository(
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
         when (preset.style) {
+            "emerald_hex_wave" -> {
+                // Brushed dark carbon left + glowing emerald wavy spine + black honeycomb hexagon mesh right (Image 1!)
+                canvas.drawColor(Color.parseColor("#0A0D0E"))
+                val brushP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 10; strokeWidth = 2f }
+                var d = -height.toFloat()
+                while (d < width * 2f) {
+                    canvas.drawLine(d, 0f, d + 420f, height.toFloat(), brushP)
+                    d += 14f
+                }
+                // Honeycomb hexagon grid on right side
+                val hexP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE; strokeWidth = 2.4f; color = Color.parseColor("#10B981"); alpha = 72
+                }
+                val r = 42f
+                val dx = r * 1.5f
+                val dy = r * kotlin.math.sqrt(3f)
+                var col = 0
+                var hx = width * 0.24f
+                while (hx < width + r) {
+                    var hy = if (col % 2 == 0) 0f else dy / 2f
+                    while (hy < height + r) {
+                        val path = android.graphics.Path()
+                        for (k in 0..5) {
+                            val ang = Math.toRadians((60 * k).toDouble())
+                            val px = hx + r * cos(ang).toFloat()
+                            val py = hy + r * sin(ang).toFloat()
+                            if (k == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                        }
+                        path.close()
+                        canvas.drawPath(path, hexP)
+                        hy += dy
+                    }
+                    hx += dx
+                    col++
+                }
+                // Glowing neon emerald wavy vertical divider
+                val wave = android.graphics.Path().apply {
+                    moveTo(width * 0.26f, 0f)
+                    cubicTo(width * 0.22f, height * 0.35f, width * 0.26f, height * 0.45f, width * 0.48f, height * 0.56f)
+                    cubicTo(width * 0.72f, height * 0.68f, width * 0.68f, height * 0.85f, width * 0.68f, height.toFloat())
+                }
+                val glowP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE; strokeWidth = 24f; color = Color.parseColor("#10B981"); alpha = 70; strokeCap = Paint.Cap.ROUND
+                }
+                val coreP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE; strokeWidth = 8f; color = Color.parseColor("#34D399"); alpha = 235; strokeCap = Paint.Cap.ROUND
+                }
+                canvas.drawPath(wave, glowP)
+                canvas.drawPath(wave, coreP)
+            }
+            "matte_stone" -> {
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(0f, 0f, 0f, height.toFloat(),
+                        Color.parseColor("#C2C3BE"), Color.parseColor("#A5A7A2"), Shader.TileMode.CLAMP)
+                }
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
+            }
+            "glass_blur" -> {
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(),
+                        Color.parseColor("#D6DCE4"), Color.parseColor("#8E96A4"), Shader.TileMode.CLAMP)
+                }
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
+                val warm = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(width * 0.72f, height * 0.52f, width * 0.65f,
+                        Color.argb(120, 239, 130, 120), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+                }
+                val cool = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(width * 0.25f, height * 0.72f, width * 0.6f,
+                        Color.argb(110, 147, 197, 253), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+                }
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), warm)
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), cool)
+            }
+            "solid_soft" -> {
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), c1, c2, Shader.TileMode.CLAMP)
+                }
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
+            }
+            "carbon_mesh" -> {
+                // Fine woven dark carbon dot-matrix texture (Image 6!)
+                canvas.drawColor(Color.parseColor("#08090B"))
+                val dotP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#3B3F48"); alpha = 115 }
+                val step = 18f
+                var y = 0f
+                var row = 0
+                while (y < height) {
+                    var x = if (row % 2 == 0) 0f else step / 2f
+                    while (x < width) {
+                        canvas.drawCircle(x, y, 2.4f, dotP)
+                        x += step
+                    }
+                    y += step * 0.85f
+                    row++
+                }
+                val vign = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(width * 0.5f, height * 0.45f, width * 0.85f,
+                        Color.TRANSPARENT, Color.argb(165, 0, 0, 0), Shader.TileMode.CLAMP)
+                }
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), vign)
+            }
             "planets" -> {
                 // Layered paper-cut dark topographic ridges + glowing planets (inspired by uploaded space wallpaper)
                 val layerPaint = Paint(Paint.ANTI_ALIAS_FLAG)

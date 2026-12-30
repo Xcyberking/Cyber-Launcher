@@ -46,6 +46,72 @@ object ThemeRegistry20 {
 
     val all20: List<CompleteThemeSpec> = listOf(
         CompleteThemeSpec(
+            id = "emerald_hex_advance", name = "Emerald Hex Advance", category = "Emerald",
+            config = CyberThemeConfig("emerald_hex_advance", "Emerald Hex Advance", ThemeMode.AMOLED, "#10B981", "#34D399", "#080C0C", "#101616", "#161E1E", "#FFFFFF", "#A7F3D0", "#10B981", 0.85f, true),
+            iconPack = BuiltInIconPackStyle.EMERALD_HEX, iconShape = IconShape.CIRCLE,
+            fontPreset = FontPreset.SPACE_GROTESK, wallpaperId = "emerald_hex_wave",
+            widgetDesignStyle = WidgetDesignStyle.DARK_GLASS, clockStyle = ClockStyle.DIGITAL_MINIMAL,
+            dockStyle = DockStyle.AMOLED_FLAT, folderStyle = FolderStyle.NEON_BORDER,
+            searchBarStyle = SearchBarStyle.GLASS_PILL, layoutTemplate = ThemeLayoutTemplate.EMERALD_HEX,
+            dockBackgroundHex = "#0B1010", folderBackgroundHex = "#111A1A",
+            widgetBackgroundHex = "#0E1414", widgetBorderHex = "#10B981", widgetTextHex = "#FFFFFF", badgeColorHex = "#10B981"
+        ),
+        CompleteThemeSpec(
+            id = "matte_graphite_pro", name = "Matte Graphite Pro", category = "Minimal",
+            config = CyberThemeConfig("matte_graphite_pro", "Matte Graphite Pro", ThemeMode.LIGHT, "#EF4444", "#111111", "#B8B9B4", "#0C0C0E", "#141417", "#FFFFFF", "#CBD5E1", "#27272A", 0.92f, true),
+            iconPack = BuiltInIconPackStyle.MATTE_CARBON, iconShape = IconShape.SQUIRCLE,
+            fontPreset = FontPreset.SPACE_GROTESK, wallpaperId = "matte_stone_grey",
+            widgetDesignStyle = WidgetDesignStyle.AMOLED, clockStyle = ClockStyle.ANALOG_CLASSIC,
+            dockStyle = DockStyle.AMOLED_FLAT, folderStyle = FolderStyle.AMOLED_MINIMAL,
+            searchBarStyle = SearchBarStyle.AMOLED_FLAT, layoutTemplate = ThemeLayoutTemplate.MATTE_GRAPHITE,
+            dockBackgroundHex = "#0A0A0D", folderBackgroundHex = "#0F0F12",
+            widgetBackgroundHex = "#050507", widgetBorderHex = "#27272A", widgetTextHex = "#FFFFFF", badgeColorHex = "#EF4444"
+        ),
+        CompleteThemeSpec(
+            id = "clean_white_glass", name = "Clean White Glass", category = "iOS",
+            config = CyberThemeConfig("clean_white_glass", "Clean White Glass", ThemeMode.DARK, "#F97316", "#FFFFFF", "#C9CED6", "#161920", "#1F232D", "#FFFFFF", "#CBD5E1", "#3B4252", 0.78f, true),
+            iconPack = BuiltInIconPackStyle.IOS_DARK_GLASS, iconShape = IconShape.SQUIRCLE,
+            fontPreset = FontPreset.CYBER_SANS, wallpaperId = "clean_glass_blur",
+            widgetDesignStyle = WidgetDesignStyle.DARK_GLASS, clockStyle = ClockStyle.ANALOG_CLASSIC,
+            dockStyle = DockStyle.DARK_GLASS, folderStyle = FolderStyle.DARK_GLASS,
+            searchBarStyle = SearchBarStyle.GLASS_PILL, layoutTemplate = ThemeLayoutTemplate.IOS_DARK_GLASS,
+            dockBackgroundHex = "#101218", folderBackgroundHex = "#181C24",
+            widgetBackgroundHex = "#0B0C10", widgetBorderHex = "#33FFFFFF", widgetTextHex = "#FFFFFF", badgeColorHex = "#EF4444"
+        ),
+        CompleteThemeSpec(
+            id = "light_soft_neo", name = "Light Soft Neo", category = "Light",
+            config = CyberThemeConfig("light_soft_neo", "Light Soft Neo", ThemeMode.LIGHT, "#111827", "#22C55E", "#ECEEF2", "#14161C", "#1E2028", "#FFFFFF", "#CBD5E1", "#374151", 0.90f, true),
+            iconPack = BuiltInIconPackStyle.MATTE_CARBON, iconShape = IconShape.CIRCLE,
+            fontPreset = FontPreset.FREDOKA, wallpaperId = "light_soft_neo",
+            widgetDesignStyle = WidgetDesignStyle.AMOLED, clockStyle = ClockStyle.DIGITAL_BOLD,
+            dockStyle = DockStyle.AMOLED_FLAT, folderStyle = FolderStyle.AMOLED_MINIMAL,
+            searchBarStyle = SearchBarStyle.AMOLED_FLAT, layoutTemplate = ThemeLayoutTemplate.MINIMAL_WHITE,
+            dockBackgroundHex = "#0E0F14", folderBackgroundHex = "#14161D",
+            widgetBackgroundHex = "#111218", widgetBorderHex = "#27272A", widgetTextHex = "#FFFFFF", badgeColorHex = "#22C55E"
+        ),
+        CompleteThemeSpec(
+            id = "slate_neumorphic", name = "Slate Neumorphic", category = "Neumorphic",
+            config = CyberThemeConfig("slate_neumorphic", "Slate Neumorphic", ThemeMode.DARK, "#60A5FA", "#93C5FD", "#46535E", "#4E5C68", "#586875", "#FFFFFF", "#E2E8F0", "#6B7C8A", 0.92f, true),
+            iconPack = BuiltInIconPackStyle.SLATE_NEO, iconShape = IconShape.CIRCLE,
+            fontPreset = FontPreset.COMFORTAA, wallpaperId = "slate_neumorphic",
+            widgetDesignStyle = WidgetDesignStyle.GRADIENT, clockStyle = ClockStyle.DIGITAL_MINIMAL,
+            dockStyle = DockStyle.DARK_GLASS, folderStyle = FolderStyle.DARK_GLASS,
+            searchBarStyle = SearchBarStyle.GLASS_PILL, layoutTemplate = ThemeLayoutTemplate.SLATE_NEUMORPHIC,
+            dockBackgroundHex = "#3E4B56", folderBackgroundHex = "#4C5A66",
+            widgetBackgroundHex = "#4D5B67", widgetBorderHex = "#7A8B9A", widgetTextHex = "#FFFFFF", badgeColorHex = "#3B82F6"
+        ),
+        CompleteThemeSpec(
+            id = "carbon_dot_mesh", name = "Carbon Dot Mesh", category = "Minimal",
+            config = CyberThemeConfig("carbon_dot_mesh", "Carbon Dot Mesh", ThemeMode.AMOLED, "#EF4444", "#FFFFFF", "#08090B", "#0F1014", "#15171C", "#FFFFFF", "#D4D4D8", "#27272A", 0.94f, true),
+            iconPack = BuiltInIconPackStyle.MATTE_CARBON, iconShape = IconShape.SQUIRCLE,
+            fontPreset = FontPreset.JETBRAINS_MONO, wallpaperId = "carbon_dot_mesh",
+            widgetDesignStyle = WidgetDesignStyle.AMOLED, clockStyle = ClockStyle.ANALOG_CLASSIC,
+            dockStyle = DockStyle.AMOLED_FLAT, folderStyle = FolderStyle.AMOLED_MINIMAL,
+            searchBarStyle = SearchBarStyle.AMOLED_FLAT, layoutTemplate = ThemeLayoutTemplate.CARBON_DOT_MESH,
+            dockBackgroundHex = "#0B0C10", folderBackgroundHex = "#101116",
+            widgetBackgroundHex = "#050608", widgetBorderHex = "#2A2E37", widgetTextHex = "#FFFFFF", badgeColorHex = "#EF4444"
+        ),
+        CompleteThemeSpec(
             id = "cyber_blue", name = "Cyber Blue", category = "Cyber",
             config = ThemeCatalog.cyberBlue,
             iconPack = BuiltInIconPackStyle.NEON_CYBER, iconShape = IconShape.SQUIRCLE,

@@ -182,15 +182,52 @@ object ThemeApplicationEngine {
                         newItems.add(widgetItem(0, 0, 2, 4, 1, BuiltInWidgetType.QUICK_SHORTCUTS, styleJson))
                         placeApps(newItems, gridApps, page = 0, startRow = 3, cols = 4, rows = 6)
                     }
+                    ThemeLayoutTemplate.EMERALD_HEX -> {
+                        newItems.add(widgetItem(0, 0, 0, 4, 2, BuiltInWidgetType.DIGITAL_CLOCK, styleJson))
+                        newItems.add(widgetItem(0, 0, 2, 4, 1, BuiltInWidgetType.HEX_STEPS_GOAL, styleJson))
+                        newItems.add(widgetItem(0, 0, 3, 2, 2, BuiltInWidgetType.POWER_GAUGE, styleJson))
+                        newItems.add(widgetItem(0, 2, 3, 2, 2, BuiltInWidgetType.NOTES, styleJson))
+                        placeApps(newItems, gridApps, page = 1, startRow = 0, cols = 4, rows = 6)
+                    }
+                    ThemeLayoutTemplate.MATTE_GRAPHITE -> {
+                        newItems.add(widgetItem(0, 0, 0, 4, 1, BuiltInWidgetType.RED_DAYS_BAR, styleJson))
+                        newItems.add(widgetItem(0, 0, 1, 2, 2, BuiltInWidgetType.SQUARE_ANALOG_CLOCK, styleJson))
+                        placeApps(newItems, gridApps.take(4), page = 0, startRow = 1, cols = 4, rows = 3)
+                        newItems.add(widgetItem(0, 0, 3, 4, 1, BuiltInWidgetType.WEEK_STRIP, styleJson))
+                        placeApps(newItems, gridApps.drop(4), page = 0, startRow = 4, cols = 4, rows = 6)
+                    }
+                    ThemeLayoutTemplate.SLATE_NEUMORPHIC -> {
+                        newItems.add(widgetItem(0, 0, 0, 2, 2, BuiltInWidgetType.NEUMORPHIC_TOGGLES, styleJson))
+                        newItems.add(widgetItem(0, 2, 0, 2, 2, BuiltInWidgetType.MUSIC, styleJson))
+                        newItems.add(widgetItem(0, 0, 2, 2, 2, BuiltInWidgetType.WEATHER, styleJson))
+                        newItems.add(widgetItem(0, 2, 2, 2, 2, BuiltInWidgetType.GRADIENT_BATTERY_PILL, styleJson))
+                        newItems.add(widgetItem(0, 0, 4, 4, 2, BuiltInWidgetType.DIGITAL_CLOCK, styleJson))
+                        placeApps(newItems, gridApps, page = 1, startRow = 0, cols = 4, rows = 6)
+                    }
+                    ThemeLayoutTemplate.CARBON_DOT_MESH -> {
+                        placeApps(newItems, gridApps.take(4), page = 0, startRow = 0, cols = 4, rows = 1)
+                        newItems.add(widgetItem(0, 2, 1, 2, 2, BuiltInWidgetType.SQUARE_ANALOG_CLOCK, styleJson))
+                        newItems.add(widgetItem(0, 0, 3, 4, 2, BuiltInWidgetType.CALENDAR, styleJson))
+                        newItems.add(widgetItem(0, 0, 5, 2, 1, BuiltInWidgetType.DOT_MATRIX_BATTERY, styleJson))
+                        placeApps(newItems, gridApps.drop(4), page = 1, startRow = 0, cols = 4, rows = 6)
+                    }
                     ThemeLayoutTemplate.CLASSIC_GRID -> {
                         newItems.add(widgetItem(0, 0, 0, 4, 2, BuiltInWidgetType.DIGITAL_CLOCK, styleJson))
                         placeApps(newItems, gridApps, page = 0, startRow = 2, cols = 4, rows = 6)
                     }
                 }
 
-                // Always keep user's Chrome/web pinned shortcuts & real AppWidgets!
-                preservedShortcuts.forEach { sc -> newItems.add(sc.copy(id = 0, page = sc.page.coerceAtLeast(1))) }
-                preservedAppWidgets.forEach { aw -> newItems.add(aw.copy(id = 0, page = aw.page.coerceAtLeast(1))) }
+                // ALWAYS preserve user's Chrome/web pinned shortcuts & real AppWidgets AT THEIR EXACT ORIGINAL SPOT!
+                val keptPositions = mutableSetOf<Triple<Int, Int, Int>>()
+                preservedShortcuts.forEach { sc ->
+                    keptPositions.add(Triple(sc.page, sc.cellX, sc.cellY))
+                    // Remove any newly generated item occupying the same cell so shortcut never hides!
+                    newItems.removeAll { !it.isInDock && it.page == sc.page && it.cellX == sc.cellX && it.cellY == sc.cellY && it.itemType == HomeItemType.APP.name }
+                    newItems.add(sc.copy(id = 0))
+                }
+                preservedAppWidgets.forEach { aw ->
+                    newItems.add(aw.copy(id = 0))
+                }
 
                 database.homeItemDao().deleteAll()
                 database.homeItemDao().insertAll(newItems)

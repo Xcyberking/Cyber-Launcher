@@ -253,7 +253,7 @@ private fun SettingsDashboardMain(
             CyberSectionCard("Data & About") {
                 SettingsNavRow(Icons.Rounded.SystemUpdate, "Check for Updates", "Direct in-app update from GitHub Releases", "AUTO") { onNavigate("about") }
                 SettingsNavRow(Icons.Rounded.Backup, "Backup & Restore", "Local JSON export, import & reset") { onNavigate("backup") }
-                SettingsNavRow(Icons.Rounded.Info, "About CYBER OS", "v5.0.0 • Open Source MIT • Android ${metrics.androidVersion}") { onNavigate("about") }
+                SettingsNavRow(Icons.Rounded.Info, "About CYBER OS", "v6.0.0 • Open Source MIT • Android ${metrics.androidVersion}") { onNavigate("about") }
             }
         }
     }
@@ -693,19 +693,66 @@ private fun PinnedShortcutsManagerScreen(database: CyberLauncherDatabase, onBack
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val shortcuts by database.pinnedShortcutDao().observeAll().collectAsState(initial = emptyList())
+    var siteName by remember { mutableStateOf("") }
+    var siteUrl by remember { mutableStateOf("https://") }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("Pinned Web Shortcuts", "Saved Chrome & app shortcuts", onBack) }
+        item { StudioTopBar("Pinned Web Shortcuts", "Saved Chrome & web shortcuts never vanish", onBack) }
         item {
             HonestInfoBanner(
-                "Whenever you tap 'Add to Home screen' in Chrome or any browser, CYBER OS saves the shortcut permanently in Room storage so it never disappears after updates or restarts."
+                "Android isolates Chrome shortcuts inside each launcher's private database — switching launchers cannot auto-import Vivo's private list. Use 'Add Website Shortcut' below or Chrome → ⋮ → Add to Home screen. Once saved here, CYBER OS keeps them in their EXACT cell even when changing themes!"
             )
+        }
+        item {
+            CyberSectionCard("Add Website / Chrome Shortcut") {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = siteName,
+                        onValueChange = { siteName = it },
+                        label = { Text("Shortcut Name (e.g. YouTube Web)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = siteUrl,
+                        onValueChange = { siteUrl = it },
+                        label = { Text("URL (https://...)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            val cleanUrl = siteUrl.trim().let { if (it.startsWith("http")) it else "https://$it" }
+                            val label = siteName.trim().ifBlank { cleanUrl.removePrefix("https://").removePrefix("http://").substringBefore("/") }
+                            if (cleanUrl.length > 8) {
+                                scope.launch {
+                                    val viewIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(cleanUrl)).toUri(Intent.URI_INTENT_SCHEME)
+                                    PinnedShortcutHelper.saveAndPlaceShortcut(
+                                        context = context,
+                                        shortcutId = "web_${cleanUrl.hashCode()}",
+                                        packageName = "com.android.chrome",
+                                        label = label,
+                                        intentUri = viewIntent,
+                                        iconDrawable = null,
+                                        iconBitmap = null,
+                                        isSystemShortcut = false
+                                    )
+                                    siteName = ""
+                                    siteUrl = "https://"
+                                    Toast.makeText(context, "\"$label\" pinned permanently to Home!", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Pin Website Shortcut to Home") }
+                }
+            }
         }
         item {
             CyberSectionCard("Saved Shortcuts (${shortcuts.size})") {
                 if (shortcuts.isEmpty()) {
                     Text(
-                        "No pinned shortcuts saved yet. In Chrome, open any website → ⋮ → Add to Home screen.",
+                        "No pinned shortcuts saved yet. Add one above or use Chrome → ⋮ → Add to Home screen.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(16.dp)
@@ -747,8 +794,8 @@ private fun AboutCyberOsScreen(deviceMetricsProvider: DeviceMetricsProvider, onB
     val metrics = remember { deviceMetricsProvider.readMetrics() }
     val currentVersion = remember {
         runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "5.0.0"
-        }.getOrDefault("5.0.0")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "6.0.0"
+        }.getOrDefault("6.0.0")
     }
     var checking by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("Tap below to check GitHub Releases for a newer version.") }

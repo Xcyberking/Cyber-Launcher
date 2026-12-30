@@ -291,6 +291,15 @@ fun CyberAppIcon(
             BuiltInIconPackStyle.NOTHING_DOTS -> Brush.verticalGradient(
                 listOf(Color(0xFF121214), Color(0xFF070708))
             )
+            BuiltInIconPackStyle.EMERALD_HEX -> Brush.linearGradient(
+                listOf(Color(0xFF15191A), Color(0xFF0A0D0E))
+            )
+            BuiltInIconPackStyle.SLATE_NEO -> Brush.linearGradient(
+                listOf(Color(0xFF536270), Color(0xFF39444F))
+            )
+            BuiltInIconPackStyle.MATTE_CARBON -> Brush.verticalGradient(
+                listOf(Color(0xFF1B1C20), Color(0xFF090A0C))
+            )
             BuiltInIconPackStyle.SYSTEM -> Brush.linearGradient(
                 listOf(Color(0xFF141B29), Color(0xFF0A0F1A))
             )
@@ -326,6 +335,15 @@ fun CyberAppIcon(
             )
             BuiltInIconPackStyle.NOTHING_DOTS -> Brush.verticalGradient(
                 listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f))
+            )
+            BuiltInIconPackStyle.EMERALD_HEX -> Brush.verticalGradient(
+                listOf(Color(0xFF34D399).copy(alpha = 0.65f), Color(0xFF065F46).copy(alpha = 0.35f))
+            )
+            BuiltInIconPackStyle.SLATE_NEO -> Brush.linearGradient(
+                listOf(Color.White.copy(alpha = 0.26f), Color.Black.copy(alpha = 0.38f))
+            )
+            BuiltInIconPackStyle.MATTE_CARBON -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.14f), Color.Black.copy(alpha = 0.5f))
             )
             BuiltInIconPackStyle.SYSTEM -> Brush.verticalGradient(
                 listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)

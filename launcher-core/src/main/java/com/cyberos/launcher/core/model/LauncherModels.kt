@@ -66,7 +66,10 @@ enum class BuiltInIconPackStyle(val label: String, val subtitle: String) {
     SAGE_MINT("Sage Mint", "Dark forest slate with mint green vector glyphs"),
     NEON_CYBER("Cyber Neon", "Black icons with glowing electric blue borders"),
     PURE_AMOLED("Pure AMOLED", "True #000000 black with razor-sharp white glyphs"),
-    NOTHING_DOTS("Nothing Dots", "Monochrome dot-matrix minimal glyphs")
+    NOTHING_DOTS("Nothing Dots", "Monochrome dot-matrix minimal glyphs"),
+    EMERALD_HEX("Emerald Hex", "Dark brushed charcoal with neon green accents"),
+    SLATE_NEO("Slate Neumorphic", "Soft raised matte blue-grey 3D buttons"),
+    MATTE_CARBON("Matte Carbon", "Deep carbon squircles with vivid crisp symbols")
 }
 
 @Serializable
@@ -117,6 +120,10 @@ enum class ThemeLayoutTemplate(val label: String) {
     SAGE_BOTANICAL("Sage Botanical"),
     DARK_RAINBOW("Dark Rainbow"),
     NOTHING_DOTS("Nothing Dots"),
+    EMERALD_HEX("Emerald Hex"),
+    MATTE_GRAPHITE("Matte Graphite"),
+    SLATE_NEUMORPHIC("Slate Neumorphic"),
+    CARBON_DOT_MESH("Carbon Dot Mesh"),
     CLASSIC_GRID("Classic Grid")
 }
 
@@ -141,6 +148,12 @@ data class ActiveNotificationItem(
 @Serializable
 enum class BuiltInWidgetType(val title: String, val defaultSpanX: Int, val defaultSpanY: Int, val description: String) {
     NEON_RING_CLOCK("Neon Ring Clock", 4, 2, "Glowing circular rainbow arc clock & date"),
+    HEX_STEPS_GOAL("Steps Goal Bar", 4, 1, "Emerald steps counter with neon goal progress"),
+    RED_DAYS_BAR("Days Left Bar", 4, 1, "Jet-black countdown pill with red progress bar"),
+    WEEK_STRIP("Week Strip", 4, 1, "7-day horizontal strip with red today circle"),
+    SQUARE_ANALOG_CLOCK("Square Analog", 2, 2, "True black square clock with red second hand"),
+    DOT_MATRIX_BATTERY("Dot Battery", 2, 2, "LED dot-matrix battery percentage widget"),
+    NEUMORPHIC_TOGGLES("Slate Toggles", 2, 2, "2x2 Wi-Fi, Bluetooth, Bell & Power pad"),
     DIGITAL_CLOCK("Digital Clock", 4, 2, "Minimal dot-matrix & geometric clock with date"),
     STACKED_CLOCK("Stacked Clock", 2, 2, "Bold vertical two-line HH / MM clock card"),
     ANALOG_CLOCK("Analog Clock", 2, 2, "Classic precision canvas analog dial"),

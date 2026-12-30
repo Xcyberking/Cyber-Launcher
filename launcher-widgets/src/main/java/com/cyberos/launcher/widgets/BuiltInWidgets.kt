@@ -130,6 +130,12 @@ fun CyberBuiltInWidgetCard(
     ) {
         when (type) {
             BuiltInWidgetType.NEON_RING_CLOCK -> NeonRingClockWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.HEX_STEPS_GOAL -> HexStepsGoalWidgetContent(textColor, fontFamily)
+            BuiltInWidgetType.RED_DAYS_BAR -> RedDaysBarWidgetContent(countdownTitle, countdownDateIso, textColor, fontFamily)
+            BuiltInWidgetType.WEEK_STRIP -> WeekStripWidgetContent(textColor, fontFamily)
+            BuiltInWidgetType.SQUARE_ANALOG_CLOCK -> SquareAnalogClockWidgetContent(textColor)
+            BuiltInWidgetType.DOT_MATRIX_BATTERY -> DotMatrixBatteryWidgetContent(textColor, fontFamily)
+            BuiltInWidgetType.NEUMORPHIC_TOGGLES -> NeumorphicTogglesWidgetContent(accent, onToggleTorch)
             BuiltInWidgetType.DIGITAL_CLOCK -> DigitalClockWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.STACKED_CLOCK -> StackedClockWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.ANALOG_CLOCK -> AnalogClockWidgetContent(accent, textColor)
@@ -1281,6 +1287,200 @@ private fun GlowMusicCardWidgetContent(accent: Color, textColor: Color, fontFami
                 Icon(Icons.Rounded.SkipNext, "Next", tint = Color(0xFF93C5FD))
             }
         }
+    }
+}
+
+@Composable
+private fun HexStepsGoalWidgetContent(textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    var steps by remember { mutableStateOf(3857) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+        val sensor = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER)
+        val listener = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(event: android.hardware.SensorEvent?) {
+                event?.values?.firstOrNull()?.let { if (it > 0f) steps = it.toInt() }
+            }
+            override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) = Unit
+        }
+        runCatching { if (sensor != null) sm.registerListener(listener, sensor, android.hardware.SensorManager.SENSOR_DELAY_UI) }
+        onDispose { runCatching { sm?.unregisterListener(listener) } }
+    }
+    val pct = (steps / 15000f).coerceIn(0.05f, 1f)
+    Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(Color(0xFF10B981).copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+                Text("⚡", color = Color(0xFF34D399), fontSize = 14.sp)
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(steps.toString(), color = textColor, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+        }
+        Column(horizontalAlignment = Alignment.End, modifier = Modifier.width(120.dp)) {
+            Text("Goal 15,000", color = textColor.copy(alpha = 0.6f), fontSize = 9.sp, fontFamily = fontFamily)
+            Spacer(Modifier.height(4.dp))
+            Box(modifier = Modifier.fillMaxWidth().height(9.dp).clip(CircleShape).background(Color(0xFF1F2937))) {
+                Box(modifier = Modifier.fillMaxWidth(pct).height(9.dp).clip(CircleShape).background(Color(0xFF22C55E)))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RedDaysBarWidgetContent(title: String, targetIso: String, textColor: Color, fontFamily: FontFamily) {
+    val daysLeft = remember(targetIso) {
+        runCatching {
+            val target = LocalDate.parse(targetIso.trim())
+            val today = LocalDate.now()
+            val diff = ChronoUnit.DAYS.between(today, target)
+            if (diff < 0) ChronoUnit.DAYS.between(today, target.plusYears(1)) else diff
+        }.getOrDefault(106L)
+    }
+    val pct = (1f - (daysLeft.coerceIn(0L, 365L) / 365f)).coerceIn(0.05f, 1f)
+    Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(daysLeft.toString(), color = textColor, fontSize = 28.sp, fontWeight = FontWeight.Black, fontFamily = fontFamily)
+            Spacer(Modifier.width(6.dp))
+            Column {
+                Text("DAYS", color = Color(0xFFEF4444), fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+                Text("LEFT", color = Color(0xFFEF4444), fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Box(modifier = Modifier.weight(1f).padding(top = 6.dp).height(6.dp).clip(CircleShape).background(Color(0xFF27272A))) {
+                    Box(modifier = Modifier.fillMaxWidth(pct).height(6.dp).clip(CircleShape).background(Color(0xFFEF4444)))
+                }
+                Spacer(Modifier.width(8.dp))
+                Text("${(pct * 100).toInt()}%", color = textColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+            }
+            Spacer(Modifier.height(4.dp))
+            Text("${title.uppercase()} • $targetIso", color = textColor.copy(alpha = 0.72f), fontSize = 9.5.sp, fontFamily = fontFamily, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun WeekStripWidgetContent(textColor: Color, fontFamily: FontFamily) {
+    val now = rememberNowMillis(60_000L)
+    val cal = remember(now) { Calendar.getInstance().apply { timeInMillis = now } }
+    val todayDay = cal.get(Calendar.DAY_OF_MONTH)
+    val days = remember(todayDay) {
+        val labels = listOf("MO", "TU", "WE", "TH", "FR", "SA", "SU")
+        (-3..3).map { offset ->
+            val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, offset) }
+            val dow = (c.get(Calendar.DAY_OF_WEEK) + 5) % 7
+            Triple(labels[dow], c.get(Calendar.DAY_OF_MONTH), offset == 0)
+        }
+    }
+    Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
+        days.forEach { (dow, num, isToday) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(dow, color = if (isToday) Color(0xFFEF4444) else textColor.copy(alpha = 0.6f), fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier.size(28.dp).clip(CircleShape).background(if (isToday) Color(0xFFEF4444) else Color.Transparent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(num.toString(), color = if (isToday) Color.White else textColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SquareAnalogClockWidgetContent(textColor: Color) {
+    val now = rememberNowMillis(1000L)
+    val cal = remember(now) { Calendar.getInstance().apply { timeInMillis = now } }
+    val hours = cal.get(Calendar.HOUR) + cal.get(Calendar.MINUTE) / 60f
+    val minutes = cal.get(Calendar.MINUTE) + cal.get(Calendar.SECOND) / 60f
+    val seconds = cal.get(Calendar.SECOND).toFloat()
+
+    Box(modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(10.dp)) {
+            val r = minOf(size.width, size.height) / 2f
+            val c = Offset(size.width / 2f, size.height / 2f)
+            for (i in 0 until 60) {
+                val ang = (i * 6.0 - 90.0) * PI / 180.0
+                val isMajor = i % 5 == 0
+                val inner = r * if (isMajor) 0.78f else 0.88f
+                drawLine(
+                    color = if (isMajor) Color.White else Color.White.copy(alpha = 0.4f),
+                    start = Offset(c.x + inner * cos(ang).toFloat(), c.y + inner * sin(ang).toFloat()),
+                    end = Offset(c.x + r * 0.96f * cos(ang).toFloat(), c.y + r * 0.96f * sin(ang).toFloat()),
+                    strokeWidth = if (isMajor) 3.5f else 1.5f
+                )
+            }
+            val hA = (hours * 30.0 - 90.0) * PI / 180.0
+            drawLine(Color.White, c, Offset(c.x + r * 0.46f * cos(hA).toFloat(), c.y + r * 0.46f * sin(hA).toFloat()), 6f, StrokeCap.Round)
+            val mA = (minutes * 6.0 - 90.0) * PI / 180.0
+            drawLine(Color.White, c, Offset(c.x + r * 0.72f * cos(mA).toFloat(), c.y + r * 0.72f * sin(mA).toFloat()), 4f, StrokeCap.Round)
+            val sA = (seconds * 6.0 - 90.0) * PI / 180.0
+            drawLine(Color(0xFFEF4444), c, Offset(c.x + r * 0.82f * cos(sA).toFloat(), c.y + r * 0.82f * sin(sA).toFloat()), 2.5f, StrokeCap.Round)
+            drawCircle(Color(0xFFEF4444), 5f, c)
+        }
+    }
+}
+
+@Composable
+private fun DotMatrixBatteryWidgetContent(textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    val now = rememberNowMillis(15_000L)
+    val metrics = remember(now) { DeviceMetricsProvider(context).readMetrics() }
+
+    Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
+        // Real LED dot-matrix battery icon drawn with Canvas
+        Canvas(modifier = Modifier.size(46.dp, 62.dp)) {
+            val cols = 5
+            val rows = 7
+            val cellW = size.width / cols
+            val cellH = size.height / rows
+            val filledRows = ((metrics.batteryLevel / 100f) * rows).toInt().coerceIn(1, rows)
+            for (r in 0 until rows) {
+                for (c in 0 until cols) {
+                    val isBatteryBorder = r == 0 || r == rows - 1 || c == 0 || c == cols - 1
+                    val isCap = r == 0 && (c == 0 || c == cols - 1)
+                    if (!isCap) {
+                        val isLit = (rows - 1 - r) < filledRows
+                        drawCircle(
+                            color = if (isLit || isBatteryBorder) Color.White else Color.White.copy(alpha = 0.16f),
+                            radius = minOf(cellW, cellH) * 0.30f,
+                            center = Offset(c * cellW + cellW / 2f, r * cellH + cellH / 2f)
+                        )
+                    }
+                }
+            }
+        }
+        Text("${metrics.batteryLevel}%", color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+    }
+}
+
+@Composable
+private fun NeumorphicTogglesWidgetContent(accent: Color, onToggleTorch: () -> Unit) {
+    val context = LocalContext.current
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            NeoRoundToggle(Icons.Rounded.Wifi, accent) { SystemActionsHelper.openWifiSettings(context) }
+            NeoRoundToggle(Icons.Rounded.Bluetooth, accent) { SystemActionsHelper.openBluetoothSettings(context) }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            NeoRoundToggle(Icons.Rounded.FlashlightOn, accent, onToggleTorch)
+            NeoRoundToggle(Icons.Rounded.Settings, accent) { SystemActionsHelper.openSystemSettings(context) }
+        }
+    }
+}
+
+@Composable
+private fun NeoRoundToggle(icon: androidx.compose.ui.graphics.vector.ImageVector, accent: Color, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.size(44.dp).clip(CircleShape)
+            .background(Color(0xFF4F5E6B))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
     }
 }
 

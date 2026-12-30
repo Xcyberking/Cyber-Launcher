@@ -161,6 +161,9 @@ object RealIconGlyphEngine {
         BuiltInIconPackStyle.NEON_CYBER -> Color(0xFF38BDF8)
         BuiltInIconPackStyle.PURE_AMOLED -> Color.White
         BuiltInIconPackStyle.NOTHING_DOTS -> Color.White
+        BuiltInIconPackStyle.EMERALD_HEX -> glyph.brandTint
+        BuiltInIconPackStyle.SLATE_NEO -> Color(0xFFE2E8F0)
+        BuiltInIconPackStyle.MATTE_CARBON -> glyph.brandTint
         BuiltInIconPackStyle.SYSTEM -> accentColor
     }
 }
