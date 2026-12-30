@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <radialGradient id="sg" cx="30%" cy="30%" r="60%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wp1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#020617"/><stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="wp2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050314"/><stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="wp3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#02120E"/><stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="wp4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090B"/><stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="#000000"/>
+  <rect width="1600" height="900" fill="url(#sg)"/>
+
+  <text x="800" y="76" text-anchor="middle" fill="#60A5FA" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="3">CUSTOMIZATION STUDIOS</text>
+  <text x="800" y="124" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="44" font-weight="800">Themes • Icons • Fonts • Wallpapers</text>
+
+  <!-- Quadrant 1: Theme Studio -->
+  <g transform="translate(86, 174)">
+    <rect width="690" height="310" rx="28" fill="#0C1322" stroke="#3B82F6" stroke-opacity="0.35" stroke-width="1.5"/>
+    <text x="36" y="48" fill="#60A5FA" font-family="Inter, sans-serif" font-size="14" font-weight="700" letter-spacing="1.6">THEME STUDIO</text>
+    <text x="36" y="76" fill="#94A3B8" font-family="Inter, sans-serif" font-size="15">8 built-in presets • Custom JSON import/export • Auto Dark schedule</text>
+    <g transform="translate(36, 108)">
+      <rect x="0" y="0" width="144" height="162" rx="20" fill="#000000" stroke="#2563EB" stroke-width="2.5"/>
+      <circle cx="32" cy="34" r="11" fill="#2563EB"/><circle cx="60" cy="34" r="11" fill="#60A5FA"/>
+      <text x="22" y="118" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="15" font-weight="700">Cyber Blue</text>
+      <text x="22" y="140" fill="#94A3B8" font-family="Inter, sans-serif" font-size="12">AMOLED</text>
+
+      <rect x="160" y="0" width="144" height="162" rx="20" fill="#FFFFFF"/>
+      <circle cx="192" cy="34" r="11" fill="#2563EB"/><circle cx="220" cy="34" r="11" fill="#0F172A"/>
+      <text x="182" y="118" fill="#0F172A" font-family="Inter, sans-serif" font-size="15" font-weight="700">Minimal</text>
+      <text x="182" y="140" fill="#475569" font-family="Inter, sans-serif" font-size="12">Pure White</text>
+
+      <rect x="320" y="0" width="144" height="162" rx="20" fill="#11254A" stroke="#38BDF8" stroke-opacity="0.5"/>
+      <circle cx="352" cy="34" r="11" fill="#38BDF8"/><circle cx="380" cy="34" r="11" fill="#818CF8"/>
+      <text x="342" y="118" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="15" font-weight="700">Gradient</text>
+      <text x="342" y="140" fill="#BAE6FD" font-family="Inter, sans-serif" font-size="12">Deep Blue</text>
+
+      <rect x="480" y="0" width="144" height="162" rx="20" fill="#1A2E52" fill-opacity="0.7" stroke="#60A5FA" stroke-opacity="0.6"/>
+      <circle cx="512" cy="34" r="11" fill="#60A5FA"/><circle cx="540" cy="34" r="11" fill="#FFFFFF"/>
+      <text x="502" y="118" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="15" font-weight="700">Glass</text>
+      <text x="502" y="140" fill="#DBEAFE" font-family="Inter, sans-serif" font-size="12">Translucent</text>
+    </g>
+  </g>
+
+  <!-- Quadrant 2: Icon Studio -->
+  <g transform="translate(824, 174)">
+    <rect width="690" height="310" rx="28" fill="#0C1322" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <text x="36" y="48" fill="#60A5FA" font-family="Inter, sans-serif" font-size="14" font-weight="700" letter-spacing="1.6">ICON STUDIO</text>
+    <text x="36" y="76" fill="#94A3B8" font-family="Inter, sans-serif" font-size="15">ADW/Nova/GO icon packs • appfilter.xml • Gallery icon overrides</text>
+    <g transform="translate(52, 132)" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#CBD5E1">
+      <circle cx="42" cy="42" r="42" fill="#2563EB"/><text x="42" y="112">Circle</text>
+      <rect x="128" y="0" width="84" height="84" rx="24" fill="#3B82F6"/><text x="170" y="112">Squircle</text>
+      <rect x="256" y="0" width="84" height="84" rx="16" fill="#1D4ED8"/><text x="298" y="112">Rounded</text>
+      <rect x="384" y="0" width="84" height="84" rx="4" fill="#0EA5E9"/><text x="426" y="112">Square</text>
+      <polygon points="554,0 594,23 594,65 554,88 514,65 514,23" fill="#6366F1"/><text x="554" y="112">Hexagon</text>
+    </g>
+  </g>
+
+  <!-- Quadrant 3: Font Studio -->
+  <g transform="translate(86, 520)">
+    <rect width="690" height="304" rx="28" fill="#0C1322" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <text x="36" y="48" fill="#60A5FA" font-family="Inter, sans-serif" font-size="14" font-weight="700" letter-spacing="1.6">FONT STUDIO</text>
+    <text x="36" y="76" fill="#94A3B8" font-family="Inter, sans-serif" font-size="15">Curated presets • Import .TTF / .OTF files • Separate widget fonts</text>
+    <g transform="translate(36, 114)">
+      <rect width="618" height="44" rx="12" fill="#131C2E"/>
+      <text x="20" y="29" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="22" font-weight="700">Cyber Sans — Minimal Geometric</text>
+
+      <rect y="56" width="618" height="44" rx="12" fill="#131C2E"/>
+      <text x="20" y="85" fill="#E2E8F0" font-family="Georgia, serif" font-size="21">Editorial Serif — Classic Balance</text>
+
+      <rect y="112" width="618" height="44" rx="12" fill="#131C2E"/>
+      <text x="20" y="141" fill="#60A5FA" font-family="JetBrains Mono, monospace" font-size="18" font-weight="700">Tech Mono — 12:30:45 [API 36]</text>
+    </g>
+  </g>
+
+  <!-- Quadrant 4: Wallpaper Studio -->
+  <g transform="translate(824, 520)">
+    <rect width="690" height="304" rx="28" fill="#0C1322" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <text x="36" y="48" fill="#60A5FA" font-family="Inter, sans-serif" font-size="14" font-weight="700" letter-spacing="1.6">WALLPAPER STUDIO</text>
+    <text x="36" y="76" fill="#94A3B8" font-family="Inter, sans-serif" font-size="15">Procedural HD • Gradients • Live Horizon Service • Auto-Rotation</text>
+    <g transform="translate(36, 108)">
+      <rect x="0" y="0" width="144" height="162" rx="20" fill="url(#wp1)"/>
+      <circle cx="52" cy="56" r="32" fill="#60A5FA" fill-opacity="0.35"/>
+      <text x="72" y="144" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="700">Horizon</text>
+
+      <rect x="160" y="0" width="144" height="162" rx="20" fill="url(#wp2)"/>
+      <circle cx="232" cy="68" r="42" fill="none" stroke="#818CF8" stroke-width="2.5"/>
+      <circle cx="232" cy="68" r="24" fill="none" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="2"/>
+      <text x="232" y="144" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="700">Eclipse</text>
+
+      <rect x="320" y="0" width="144" height="162" rx="20" fill="url(#wp3)"/>
+      <path d="M320 82 Q356 48 392 82 T464 82" fill="none" stroke="#34D399" stroke-width="4"/>
+      <text x="392" y="144" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="700">Pulse</text>
+
+      <rect x="480" y="0" width="144" height="162" rx="20" fill="url(#wp4)"/>
+      <text x="552" y="144" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="700">Carbon</text>
+    </g>
+  </g>
+</svg>

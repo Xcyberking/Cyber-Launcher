@@ -1,12 +1,29 @@
 # CYBER OS LAUNCHER
 
-[![Android CI](https://github.com/Xcyberking/Cyber-Launcher/actions/workflows/build.yml/badge.svg)](https://github.com/Xcyberking/Cyber-Launcher/actions/workflows/build.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![API](https://img.shields.io/badge/API-29%2B%20(Android%2010--16)-brightgreen.svg)](docs/COMPATIBILITY_REPORT.md)
+<p align="center">
+  <img src="website/assets/cyber-hero-banner.svg" alt="CYBER OS LAUNCHER Hero Banner" width="100%" />
+</p>
+
+<p align="center">
+  <a href="https://xcyberking.github.io/Cyber-Launcher/"><img src="https://img.shields.io/badge/Website-Live%20Preview-2563EB?style=for-the-badge" alt="Live Website" /></a>
+  <a href="https://github.com/Xcyberking/Cyber-Launcher/releases/download/v1.0.0/cyber-os-launcher-release.apk"><img src="https://img.shields.io/badge/Download-APK%20v1.0.0%20(5.6%20MB)-059669?style=for-the-badge" alt="Download Release APK" /></a>
+  <a href="https://github.com/Xcyberking/Cyber-Launcher/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Xcyberking/Cyber-Launcher/build.yml?style=for-the-badge&label=CI%20Build" alt="Android CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License: MIT" /></a>
+</p>
 
 **CYBER OS LAUNCHER** is a modern, open-source, native Android home screen launcher built with **Kotlin**, **Jetpack Compose**, **Material 3**, **Room**, **DataStore**, **WorkManager**, and official Android Launcher / AppWidget APIs.
 
+- **Official Website:** [https://xcyberking.github.io/Cyber-Launcher/](https://xcyberking.github.io/Cyber-Launcher/)
+- **Direct Release APK (5.6 MB):** [cyber-os-launcher-release.apk](https://github.com/Xcyberking/Cyber-Launcher/releases/download/v1.0.0/cyber-os-launcher-release.apk)
+- **All Downloads (APK / Debug / AAB):** [GitHub Releases](https://github.com/Xcyberking/Cyber-Launcher/releases/tag/v1.0.0)
+
 Designed with a minimalist, high-contrast visual identity inspired by clean geometric Android interfaces — **Premium Blue**, **Pure White**, and **Deep AMOLED Black** — without copying any proprietary assets.
+
+## Feature Preview
+
+| Widget Studio | Design Studios | Drawer, Control & Privacy |
+| :---: | :---: | :---: |
+| <img src="website/assets/feature-home-widgets.svg" alt="Widget Studio" width="100%" /> | <img src="website/assets/feature-studios.svg" alt="Design Studios" width="100%" /> | <img src="website/assets/feature-drawer-privacy.svg" alt="Drawer, Control & Privacy" width="100%" /> |
 
 ---
 

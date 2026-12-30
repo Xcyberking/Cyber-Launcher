@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CYBER OS LAUNCHER — Open-Source Android Launcher (Android 10–16)</title>
+  <meta name="description" content="CYBER OS LAUNCHER is a fast, open-source native Android launcher built with Kotlin, Jetpack Compose, real AppWidgets, Theme Studio, Icon Studio, Font Studio, Wallpaper Studio, and Privacy Center." />
+  <meta property="og:title" content="CYBER OS LAUNCHER" />
+  <meta property="og:description" content="Modern, open-source Android launcher for Android 10–16 with 12 live widgets, real AppWidgetHost, Theme/Icon/Font/Wallpaper Studios, and zero ads." />
+  <meta property="og:image" content="https://xcyberking.github.io/Cyber-Launcher/assets/cyber-hero-banner.svg" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='28' fill='%23020617'/%3E%3Ccircle cx='54' cy='54' r='36' fill='%230D2554'/%3E%3Cpath d='M71 39 A22 22 0 1 0 71 69' stroke='%23FFFFFF' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='68' cy='54' r='8' fill='%233B82F6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-accent="blue">
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="dot-grid" aria-hidden="true"></div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <svg class="brand-logo" viewBox="0 0 108 108" width="34" height="34" aria-hidden="true">
+          <rect width="108" height="108" rx="28" fill="#020617" stroke="rgba(96,165,250,0.4)" stroke-width="3" />
+          <circle cx="54" cy="54" r="34" fill="#0D2554" />
+          <path d="M71 39 A22 22 0 1 0 71 69" stroke="#FFFFFF" stroke-width="7" fill="none" stroke-linecap="round" />
+          <circle cx="68" cy="54" r="8" fill="#3B82F6" />
+        </svg>
+        <span>CYBER <strong>OS</strong></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#widgets">Widgets</a>
+        <a href="#studios">Studios</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#compatibility">Android 10–16</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-primary btn-sm" href="#download">Download APK</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-content">
+        <div class="badge-pill reveal">
+          <span class="pulse-dot"></span>
+          Open Source • MIT License • Android 10–16 (API 29–36)
+        </div>
+        <h1 class="hero-title reveal">
+          Your Android.<br />
+          <span class="text-gradient">Reimagined with Cyber OS.</span>
+        </h1>
+        <p class="hero-subtitle reveal">
+          A fast, modular, open-source native Android launcher built with Kotlin &amp; Jetpack Compose.
+          Real Android AppWidgets, 12 live built-in widgets, Theme/Icon/Font/Wallpaper Studios,
+          smart App Drawer, Gestures, and zero ads.
+        </p>
+
+        <div class="hero-cta reveal">
+          <a class="btn btn-primary btn-lg" href="https://github.com/Xcyberking/Cyber-Launcher/releases/download/v1.0.0/cyber-os-launcher-release.apk">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Release APK (5.6 MB)
+          </a>
+          <a class="btn btn-secondary btn-lg" href="https://github.com/Xcyberking/Cyber-Launcher" target="_blank" rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55v-1.93c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.73.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            Source Code
+          </a>
+        </div>
+
+        <div class="stat-strip reveal">
+          <div class="stat-item"><strong>v1.0.0</strong><span>Latest Release</span></div>
+          <div class="stat-item"><strong>12 + Real</strong><span>Built-in &amp; AppWidgets</span></div>
+          <div class="stat-item"><strong>11</strong><span>Kotlin Modules</span></div>
+          <div class="stat-item"><strong>0 Ads</strong><span>Offline-First</span></div>
+        </div>
+
+        <div class="showcase-frame reveal">
+          <img src="assets/cyber-hero-banner.svg" alt="CYBER OS Launcher hero showcase with AMOLED home screen, digital clock widget, battery ring, and glass dock" loading="eager" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features Grid -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">COMPLETE LAUNCHER SUITE</span>
+          <h2>Everything you expect from a flagship launcher</h2>
+          <p>Real Android APIs underneath every screen — no fake toggles, no locked paywalls, 100% open source.</p>
+        </div>
+
+        <div class="card-grid">
+          <article class="feature-card reveal">
+            <div class="icon-chip">⌘</div>
+            <h3>Custom Home Screen</h3>
+            <p>Multi-page grid (3–6 × 4–8), custom glass dock, folders, edit mode, custom labels, hidden apps, real app shortcuts, and 6 page transitions.</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="icon-chip">◫</div>
+            <h3>Advanced Widget Studio</h3>
+            <p>True <code>AppWidgetHost</code> for third-party widgets plus 12 live built-in Cyber OS widgets with opacity, corner radius, padding, and resize controls.</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="icon-chip">◈</div>
+            <h3>Theme Studio</h3>
+            <p>8 built-in themes including Cyber Blue, Pure AMOLED, White Minimal &amp; Glassmorphism, plus custom theme creator, JSON import/export, and auto-dark schedule.</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="icon-chip">⬡</div>
+            <h3>Icon Studio</h3>
+            <p>ADW/Nova/GO icon pack scanner with <code>appfilter.xml</code> parsing, 6 custom shapes, size/spacing sliders, and per-app gallery icon overrides.</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="icon-chip">Aa</div>
+            <h3>Font Studio</h3>
+            <p>Built-in font presets plus real <code>.ttf</code>/<code>.otf</code> import via Storage Access Framework, live preview, weight &amp; scale controls for launcher and widgets.</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="icon-chip">◐</div>
+            <h3>Wallpaper Studio</h3>
+            <p>Offline HD procedural generator, gradient creator, custom photo blur &amp; brightness, Home/Lock targeting, WorkManager rotation, and live wallpaper service.</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="icon-chip">⊞</div>
+            <h3>Smart App Drawer</h3>
+            <p>Instant search + web query shortcut, A–Z/Z–A sort, Recent &amp; Frequent tabs, auto + custom categories, adjustable grid, and hidden apps toggle.</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="icon-chip">⚡</div>
+            <h3>Gestures &amp; Control Center</h3>
+            <p>Configurable swipes &amp; double-tap lock via optional Accessibility Service, plus real Wi-Fi, Bluetooth, Flashlight, Battery, Storage, and Device Info tiles.</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="icon-chip">🔒</div>
+            <h3>Privacy &amp; Backup</h3>
+            <p>Hidden/private vault with optional <code>BiometricPrompt</code>, local JSON export/import of layout &amp; preferences via SAF, and zero tracking SDKs.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Showcase 1: Widgets -->
+    <section id="widgets" class="section section-alt">
+      <div class="container split-layout">
+        <div class="split-media reveal">
+          <div class="image-card">
+            <img src="assets/feature-home-widgets.svg" alt="CYBER OS Widget Studio showcasing clock, battery gauge, RAM and storage bars, calendar, notes, music player, and search bar widgets" loading="lazy" />
+          </div>
+        </div>
+        <div class="split-copy reveal">
+          <span class="eyebrow">WIDGET STUDIO</span>
+          <h2>12 Live Built-In Widgets + Real Third-Party AppWidgets</h2>
+          <p>Place real Android widgets directly onto your home screen via <code>AppWidgetHost</code> &amp; <code>AppWidgetManager</code> — resize, adjust opacity, rounded corners, and padding anytime.</p>
+          <ul class="pill-list">
+            <li>Digital Clock</li>
+            <li>Analog Clock</li>
+            <li>Weather Card</li>
+            <li>Calendar</li>
+            <li>Battery Gauge</li>
+            <li>Music Player</li>
+            <li>Photo Frame</li>
+            <li>Quick Notes (Room)</li>
+            <li>Cyber Search</li>
+            <li>Device Info</li>
+            <li>RAM &amp; Storage</li>
+            <li>Quick Shortcuts</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Showcase 2: Studios -->
+    <section id="studios" class="section">
+      <div class="container split-layout reverse">
+        <div class="split-media reveal">
+          <div class="image-card">
+            <img src="assets/feature-studios.svg" alt="CYBER OS customization studios showing AMOLED/Light/Glass themes, icon shapes, typography curves, and animated wallpapers" loading="lazy" />
+          </div>
+        </div>
+        <div class="split-copy reveal">
+          <span class="eyebrow">DESIGN STUDIOS</span>
+          <h2>Themes, Icons, Fonts &amp; Live Wallpapers in One Engine</h2>
+          <p>Craft your exact aesthetic without switching apps. Try CYBER OS accent presets live on this page:</p>
+          <div class="accent-switcher" role="group" aria-label="Accent color preview">
+            <button type="button" class="swatch active" data-set-accent="blue">Cyber Blue</button>
+            <button type="button" class="swatch" data-set-accent="cyan">Electric Cyan</button>
+            <button type="button" class="swatch" data-set-accent="indigo">Indigo</button>
+            <button type="button" class="swatch" data-set-accent="emerald">Emerald</button>
+          </div>
+          <ul class="check-list">
+            <li>6 icon shapes: Circle, Squircle, Rounded, Square, Teardrop, Hexagon</li>
+            <li>Import custom <code>.ttf</code> / <code>.otf</code> fonts for launcher &amp; widgets</li>
+            <li>Offline HD procedural, gradient &amp; custom photo wallpapers with blur/brightness</li>
+            <li>Battery-friendly <strong>CYBER OS Live Horizon</strong> animated wallpaper service</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Showcase 3: Drawer, Control Center & Privacy -->
+    <section id="privacy" class="section section-alt">
+      <div class="container split-layout">
+        <div class="split-media reveal">
+          <div class="image-card">
+            <img src="assets/feature-drawer-privacy.svg" alt="CYBER OS App Drawer, System Control Center, and Biometric Privacy Center on three AMOLED smartphones" loading="lazy" />
+          </div>
+        </div>
+        <div class="split-copy reveal">
+          <span class="eyebrow">UTILITY &amp; SECURITY</span>
+          <h2>Fast App Drawer, Real Control Center &amp; Biometric Privacy</h2>
+          <p>Built with strict respect for Android 10–16 permissions — never fakes system controls and never reads personal data inside other apps.</p>
+          <ul class="check-list">
+            <li>Auto-categorized drawer with search, Recent/Frequent tabs &amp; custom categories</li>
+            <li>Real Flashlight (<code>CameraManager.setTorchMode</code>), Wi-Fi panel, Bluetooth, Battery &amp; Storage diagnostics</li>
+            <li>Optional Accessibility Service for Double-Tap Lock, Notifications &amp; Power Menu</li>
+            <li>Optional <code>BiometricPrompt</code> gate for hidden &amp; private launcher vault</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compatibility & Honest Disclosures -->
+    <section id="compatibility" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">ANDROID 10 — ANDROID 16</span>
+          <h2>Wide Device Compatibility &amp; Honest Permissions</h2>
+          <p>Designed for Vivo, Samsung, Xiaomi/Redmi, Realme, Oppo, OnePlus, Pixel, and other Android devices (API 29–36).</p>
+        </div>
+        <div class="compat-grid">
+          <div class="compat-card reveal">
+            <h3>Supported Android Versions</h3>
+            <div class="tag-cloud">
+              <span>Android 10 (29)</span>
+              <span>Android 11 (30)</span>
+              <span>Android 12 (31)</span>
+              <span>Android 12L (32)</span>
+              <span>Android 13 (33)</span>
+              <span>Android 14 (34)</span>
+              <span>Android 15 (35)</span>
+              <span>Android 16 (36)</span>
+            </div>
+          </div>
+          <div class="compat-card reveal">
+            <h3>Honest OS Limitations</h3>
+            <ul class="check-list compact">
+              <li><strong>Lock Screen:</strong> Android prevents third-party launchers from replacing the secure keyguard; Lock Screen Studio configures wallpapers, previews &amp; official settings links.</li>
+              <li><strong>System Fonts:</strong> Imported fonts apply inside CYBER OS &amp; its widgets only.</li>
+              <li><strong>Reboot / Power:</strong> Direct reboot requires root/system privileges; official Power Menu is offered via optional Accessibility Service.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download Section -->
+    <section id="download" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">GET CYBER OS v1.0.0</span>
+          <h2>Download &amp; Install</h2>
+          <p>Built automatically via GitHub Actions CI from open-source Kotlin code — free forever under the MIT License.</p>
+        </div>
+
+        <div class="download-grid">
+          <div class="download-card featured reveal">
+            <span class="dl-badge">RECOMMENDED</span>
+            <h3>Release APK</h3>
+            <p class="dl-size">5.6 MB • R8 Minified &amp; Shrunk</p>
+            <p>Smallest and fastest build for installing directly on Android 10–16 phones.</p>
+            <a class="btn btn-primary btn-block" href="https://github.com/Xcyberking/Cyber-Launcher/releases/download/v1.0.0/cyber-os-launcher-release.apk">
+              Download Release APK
+            </a>
+          </div>
+
+          <div class="download-card reveal">
+            <span class="dl-badge subtle">APP BUNDLE</span>
+            <h3>Android App Bundle</h3>
+            <p class="dl-size">6.6 MB • .aab Format</p>
+            <p>Release-ready Android App Bundle for distribution and store packaging pipelines.</p>
+            <a class="btn btn-secondary btn-block" href="https://github.com/Xcyberking/Cyber-Launcher/releases/download/v1.0.0/cyber-os-launcher-release.aab">
+              Download AAB
+            </a>
+          </div>
+
+          <div class="download-card reveal">
+            <span class="dl-badge subtle">TESTING</span>
+            <h3>Debug APK</h3>
+            <p class="dl-size">67 MB • Full Debug Symbols</p>
+            <p>Debuggable build for developers, contributors, and testing with Logcat.</p>
+            <a class="btn btn-secondary btn-block" href="https://github.com/Xcyberking/Cyber-Launcher/releases/download/v1.0.0/cyber-os-launcher-debug.apk">
+              Download Debug APK
+            </a>
+          </div>
+        </div>
+
+        <div class="install-tip reveal">
+          <strong>Note:</strong> Releases are currently signed with the CI debug keystore (no private store key uploaded to the open-source repo). Android may prompt to allow installing unknown apps from your browser.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>CYBER OS LAUNCHER</strong>
+        <p>Open-source MIT licensed Android launcher by <a href="https://github.com/Xcyberking" target="_blank" rel="noopener">Xcyberking</a>.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/Xcyberking/Cyber-Launcher" target="_blank" rel="noopener">GitHub Repo</a>
+        <a href="https://github.com/Xcyberking/Cyber-Launcher/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/Xcyberking/Cyber-Launcher/actions" target="_blank" rel="noopener">CI Builds</a>
+        <a href="https://github.com/Xcyberking/Cyber-Launcher/issues" target="_blank" rel="noopener">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

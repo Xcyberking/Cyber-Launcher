@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <radialGradient id="wg" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="wdots" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1.2" fill="#FFFFFF" fill-opacity="0.09"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="#000000"/>
+  <rect width="1600" height="900" fill="url(#wg)"/>
+  <rect width="1600" height="900" fill="url(#wdots)"/>
+
+  <text x="800" y="80" text-anchor="middle" fill="#60A5FA" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="3">ADVANCED WIDGET STUDIO</text>
+  <text x="800" y="128" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="44" font-weight="800">12 Live Built-In Widgets + Real AppWidgetHost</text>
+
+  <!-- Row 1 -->
+  <!-- Digital Clock -->
+  <g transform="translate(86, 178)">
+    <rect width="450" height="200" rx="28" fill="#0F172A" stroke="#3B82F6" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="34" cy="36" r="5" fill="#3B82F6"/>
+    <text x="50" y="41" fill="#94A3B8" font-family="Inter, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">DIGITAL CLOCK</text>
+    <text x="34" y="132" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="78" font-weight="800" letter-spacing="-2">09:42</text>
+    <text x="278" y="130" fill="#60A5FA" font-family="Inter, sans-serif" font-size="30" font-weight="800">18</text>
+    <text x="34" y="168" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="15" font-weight="600">WEDNESDAY • 30 DEC 2026</text>
+  </g>
+
+  <!-- Analog Clock -->
+  <g transform="translate(566, 178)">
+    <rect width="220" height="200" rx="28" fill="#0F172A" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <circle cx="110" cy="96" r="64" fill="#060B16" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="3"/>
+    <line x1="110" y1="38" x2="110" y2="48" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"/>
+    <line x1="110" y1="144" x2="110" y2="154" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"/>
+    <line x1="52" y1="96" x2="62" y2="96" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"/>
+    <line x1="158" y1="96" x2="168" y2="96" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"/>
+    <line x1="110" y1="96" x2="86" y2="74" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+    <line x1="110" y1="96" x2="144" y2="68" stroke="#E2E8F0" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="110" y1="96" x2="148" y2="124" stroke="#3B82F6" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="110" cy="96" r="5" fill="#3B82F6"/>
+    <text x="110" y="182" text-anchor="middle" fill="#94A3B8" font-family="Inter, sans-serif" font-size="13" font-weight="600">ANALOG DIAL</text>
+  </g>
+
+  <!-- Battery Gauge -->
+  <g transform="translate(816, 178)">
+    <rect width="220" height="200" rx="28" fill="#0F172A" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <circle cx="110" cy="88" r="46" fill="none" stroke="#1E293B" stroke-width="10"/>
+    <circle cx="110" cy="88" r="46" fill="none" stroke="#3B82F6" stroke-width="10" stroke-dasharray="256 290" stroke-linecap="round" transform="rotate(-90 110 88)"/>
+    <text x="110" y="96" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="24" font-weight="800">88%</text>
+    <text x="110" y="158" text-anchor="middle" fill="#60A5FA" font-family="Inter, sans-serif" font-size="13" font-weight="700">CHARGING • 30.8°C</text>
+    <text x="110" y="180" text-anchor="middle" fill="#94A3B8" font-family="Inter, sans-serif" font-size="12">BATTERY GAUGE</text>
+  </g>
+
+  <!-- Weather Card -->
+  <g transform="translate(1066, 178)">
+    <rect width="448" height="200" rx="28" fill="#0F172A" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <text x="34" y="46" fill="#60A5FA" font-family="Inter, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">WEATHER • OFFLINE CARD</text>
+    <text x="34" y="128" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="72" font-weight="800">24°</text>
+    <text x="34" y="164" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="16">Clear Sky • Customizable Local Card</text>
+    <rect x="316" y="48" width="96" height="96" rx="28" fill="#2563EB" fill-opacity="0.2"/>
+    <circle cx="356" cy="96" r="22" fill="#60A5FA"/>
+    <circle cx="378" cy="104" r="16" fill="#FFFFFF"/>
+    <rect x="336" y="102" width="54" height="20" rx="10" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Row 2 -->
+  <!-- RAM & Storage -->
+  <g transform="translate(86, 408)">
+    <rect width="450" height="200" rx="28" fill="#0F172A" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <text x="34" y="44" fill="#60A5FA" font-family="Inter, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">SYSTEM RESOURCES</text>
+    <text x="34" y="84" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="16" font-weight="700">RAM</text>
+    <text x="416" y="84" text-anchor="end" fill="#94A3B8" font-family="Inter, sans-serif" font-size="14">4.2 GB / 8.0 GB</text>
+    <rect x="34" y="96" width="382" height="12" rx="6" fill="#1E293B"/>
+    <rect x="34" y="96" width="206" height="12" rx="6" fill="#2563EB"/>
+
+    <text x="34" y="140" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="16" font-weight="700">STORAGE</text>
+    <text x="416" y="140" text-anchor="end" fill="#94A3B8" font-family="Inter, sans-serif" font-size="14">64.0 GB / 128 GB</text>
+    <rect x="34" y="152" width="382" height="12" rx="6" fill="#1E293B"/>
+    <rect x="34" y="152" width="191" height="12" rx="6" fill="#38BDF8"/>
+  </g>
+
+  <!-- Calendar -->
+  <g transform="translate(566, 408)">
+    <rect width="470" height="200" rx="28" fill="#0F172A" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <text x="34" y="54" fill="#60A5FA" font-family="Inter, sans-serif" font-size="15" font-weight="800" letter-spacing="1.5">DEC</text>
+    <text x="34" y="128" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="74" font-weight="800">30</text>
+    <text x="34" y="164" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="16">Wednesday</text>
+
+    <g transform="translate(200, 48)" font-family="Inter, sans-serif" font-size="15" text-anchor="middle">
+      <text x="18" y="20" fill="#94A3B8">24</text><text x="66" y="20" fill="#94A3B8">25</text><text x="114" y="20" fill="#94A3B8">26</text><text x="162" y="20" fill="#94A3B8">27</text><text x="210" y="20" fill="#94A3B8">28</text>
+      <text x="18" y="64" fill="#94A3B8">29</text>
+      <circle cx="66" cy="59" r="18" fill="#2563EB"/><text x="66" y="64" fill="#FFFFFF" font-weight="800">30</text>
+      <text x="114" y="64" fill="#CBD5E1">31</text><text x="162" y="64" fill="#64748B">1</text><text x="210" y="64" fill="#64748B">2</text>
+      <text x="18" y="108" fill="#64748B">3</text><text x="66" y="108" fill="#64748B">4</text><text x="114" y="108" fill="#64748B">5</text><text x="162" y="108" fill="#64748B">6</text><text x="210" y="108" fill="#64748B">7</text>
+    </g>
+  </g>
+
+  <!-- Music Control -->
+  <g transform="translate(1066, 408)">
+    <rect width="448" height="200" rx="28" fill="#0F172A" stroke="#3B82F6" stroke-opacity="0.35" stroke-width="1.5"/>
+    <text x="34" y="46" fill="#60A5FA" font-family="Inter, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">MEDIA CONTROL</text>
+    <text x="34" y="96" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="24" font-weight="800">Active Audio Session</text>
+    <text x="34" y="124" fill="#94A3B8" font-family="Inter, sans-serif" font-size="14">Controls your active music player</text>
+    <g transform="translate(34, 146)">
+      <text x="20" y="24" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="22">⏮</text>
+      <circle cx="102" cy="14" r="26" fill="#2563EB"/>
+      <polygon points="96,4 114,14 96,24" fill="#FFFFFF"/>
+      <text x="156" y="24" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="22">⏭</text>
+    </g>
+  </g>
+
+  <!-- Row 3 -->
+  <!-- Quick Notes -->
+  <g transform="translate(86, 640)">
+    <rect width="450" height="164" rx="26" fill="#0F172A" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <text x="34" y="44" fill="#60A5FA" font-family="Inter, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">QUICK NOTES • ROOM DB</text>
+    <text x="34" y="84" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="18" font-weight="600">• Ship Cyber OS Launcher v1.0.0</text>
+    <text x="34" y="116" fill="#CBD5E1" font-family="Inter, sans-serif" font-size="16">• Customize dock, icons &amp; widgets</text>
+    <text x="34" y="144" fill="#64748B" font-family="Inter, sans-serif" font-size="13">Stored locally offline • Zero cloud required</text>
+  </g>
+
+  <!-- Search + Quick Shortcuts -->
+  <g transform="translate(566, 640)">
+    <rect width="470" height="74" rx="26" fill="#0F172A" stroke="#3B82F6" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="38" cy="37" r="10" fill="none" stroke="#60A5FA" stroke-width="3"/>
+    <line x1="45" y1="44" x2="52" y2="51" stroke="#60A5FA" stroke-width="3" stroke-linecap="round"/>
+    <text x="68" y="43" fill="#94A3B8" font-family="Inter, sans-serif" font-size="18">Search apps or web...</text>
+    <rect x="404" y="19" width="46" height="36" rx="12" fill="#2563EB" fill-opacity="0.28"/>
+    <text x="427" y="42" text-anchor="middle" fill="#60A5FA" font-family="Inter, sans-serif" font-size="13" font-weight="800">OS</text>
+
+    <rect y="90" width="470" height="74" rx="26" fill="#0F172A" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <text x="235" y="133" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="16" font-weight="700" letter-spacing="1">WI-FI   •   BT   •   TORCH   •   CAM   •   SETTINGS</text>
+  </g>
+
+  <!-- Device Info -->
+  <g transform="translate(1066, 640)">
+    <rect width="448" height="164" rx="26" fill="#0F172A" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+    <text x="34" y="44" fill="#60A5FA" font-family="Inter, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">DEVICE INFO</text>
+    <text x="34" y="82" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="22" font-weight="800">Android 10 – 16 Ready</text>
+    <g transform="translate(34, 114)" font-family="Inter, sans-serif">
+      <text x="0" y="0" fill="#64748B" font-size="12">API</text><text x="0" y="24" fill="#FFFFFF" font-size="18" font-weight="700">29–36</text>
+      <text x="112" y="0" fill="#64748B" font-size="12">ABI</text><text x="112" y="24" fill="#FFFFFF" font-size="18" font-weight="700">ARM64</text>
+      <text x="236" y="0" fill="#64748B" font-size="12">UPTIME</text><text x="236" y="24" fill="#60A5FA" font-size="18" font-weight="700">2d 14h</text>
+    </g>
+  </g>
+</svg>
