@@ -36,6 +36,11 @@ enum class WallpaperTarget(val label: String, val flag: Int) {
 
 object WallpaperCatalog {
     val presets: List<WallpaperPreset> = listOf(
+        WallpaperPreset("cosmic_planets", "Cosmic Planets", "planets", "#15171C", "#232730", "#F97316"),
+        WallpaperPreset("ios_obsidian_mist", "iOS Obsidian Mist", "obsidian_mist", "#0A0B0E", "#2C303A", "#FFFFFF"),
+        WallpaperPreset("dark_rainbow_prism", "Dark Rainbow Prism", "rainbow_prism", "#000000", "#110B1E", "#EC4899"),
+        WallpaperPreset("sage_botanical", "Sage Botanical", "sage", "#1C2E24", "#557A60", "#6EE7B7"),
+        WallpaperPreset("periwinkle_aura", "Periwinkle Aura", "orbs", "#8EA3F5", "#F0E6DE", "#6366F1"),
         WallpaperPreset("cyber_horizon", "Cyber Horizon", "orbs", "#020617", "#0F2A5A", "#3B82F6"),
         WallpaperPreset("pure_amoled_grid", "AMOLED Dot Grid", "dots", "#000000", "#0A0F1A", "#2563EB"),
         WallpaperPreset("deep_blue_wave", "Deep Blue Pulse", "waves", "#040B1A", "#0D2B5E", "#60A5FA"),
@@ -90,6 +95,111 @@ class WallpaperRepository(
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
         when (preset.style) {
+            "planets" -> {
+                // Layered paper-cut dark topographic ridges + glowing planets (inspired by uploaded space wallpaper)
+                val layerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                val shades = listOf("#1D2026", "#23272F", "#1A1D23", "#262B34", "#17191E", "#20242B")
+                for (i in 0..5) {
+                    layerPaint.color = Color.parseColor(shades[i % shades.size])
+                    val path = android.graphics.Path()
+                    val baseY = height * (0.14f + i * 0.145f)
+                    path.moveTo(0f, baseY)
+                    var x = 0f
+                    while (x <= width) {
+                        val y = baseY + sin((x / width) * Math.PI * 2.1 + i * 1.1).toFloat() * 90f
+                        path.lineTo(x, y)
+                        x += 28f
+                    }
+                    path.lineTo(width.toFloat(), height.toFloat())
+                    path.lineTo(0f, height.toFloat())
+                    path.close()
+                    canvas.drawPath(path, layerPaint)
+                }
+                // Tiny star field
+                val starP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+                for (i in 0..140) {
+                    val sx = ((i * 197 + 43) % width).toFloat()
+                    val sy = ((i * 353 + 97) % height).toFloat()
+                    starP.alpha = 50 + (i % 6) * 26
+                    canvas.drawCircle(sx, sy, if (i % 13 == 0) 3.5f else 1.8f, starP)
+                }
+                // Center banded Jupiter-style planet
+                val jx = width * 0.54f
+                val jy = height * 0.45f
+                val jr = width * 0.21f
+                val jPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(jx - jr, jy - jr, jx + jr, jy + jr,
+                        Color.parseColor("#D1D5DB"), Color.parseColor("#4B5563"), Shader.TileMode.CLAMP)
+                }
+                canvas.drawCircle(jx, jy, jr, jPaint)
+                val bandP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F59E0B"); alpha = 210 }
+                canvas.drawOval(jx - jr * 0.96f, jy - jr * 0.22f, jx + jr * 0.96f, jy + jr * 0.08f, bandP)
+                // Ringed Saturn-style planet
+                val rx = width * 0.24f
+                val ry = height * 0.40f
+                val rr = width * 0.095f
+                val ringP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE; strokeWidth = 14f; color = Color.parseColor("#9CA3AF"); alpha = 150
+                }
+                canvas.save()
+                canvas.rotate(-22f, rx, ry)
+                canvas.drawOval(rx - rr * 1.9f, ry - rr * 0.42f, rx + rr * 1.9f, ry + rr * 0.42f, ringP)
+                canvas.restore()
+                val satP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(rx - rr * 0.3f, ry - rr * 0.3f, rr * 1.4f,
+                        Color.parseColor("#9CA3AF"), Color.parseColor("#1F2937"), Shader.TileMode.CLAMP)
+                }
+                canvas.drawCircle(rx, ry, rr, satP)
+                // Warm orange orb & blue/teal lower planets
+                val oPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(width * 0.31f, height * 0.67f, width * 0.14f,
+                        Color.parseColor("#FDBA74"), Color.parseColor("#EA580C"), Shader.TileMode.CLAMP)
+                }
+                canvas.drawCircle(width * 0.32f, height * 0.69f, width * 0.095f, oPaint)
+                val bPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(width * 0.66f, height * 0.77f, width * 0.1f,
+                        Color.parseColor("#60A5FA"), Color.parseColor("#1E3A8A"), Shader.TileMode.CLAMP)
+                }
+                canvas.drawCircle(width * 0.67f, height * 0.79f, width * 0.068f, bPaint)
+                val tPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(width * 0.25f, height * 0.87f, width * 0.15f,
+                        Color.parseColor("#2DD4BF"), Color.parseColor("#0E7490"), Shader.TileMode.CLAMP)
+                }
+                canvas.drawCircle(width * 0.28f, height * 0.89f, width * 0.11f, tPaint)
+            }
+            "obsidian_mist" -> {
+                val p1 = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(width * 0.5f, height * 0.38f, width * 0.9f,
+                        Color.argb(115, 226, 232, 240), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+                }
+                val p2 = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(width * 0.5f, height * 0.9f, width * 0.85f,
+                        Color.argb(90, 71, 85, 105), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+                }
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p1)
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p2)
+            }
+            "rainbow_prism" -> {
+                val colors = listOf("#FF4D6D", "#F97316", "#FACC15", "#22C55E", "#38BDF8", "#6366F1", "#D946EF")
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 24f }
+                colors.forEachIndexed { idx, hex ->
+                    p.color = Color.parseColor(hex)
+                    p.alpha = 85
+                    canvas.drawCircle(width * 0.5f, height * 0.52f, width * (0.28f + idx * 0.085f), p)
+                }
+            }
+            "sage" -> {
+                val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(width * 0.35f, height * 0.28f, width * 0.9f,
+                        Color.argb(150, 110, 231, 183), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+                }
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), halo)
+                val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE; strokeWidth = 10f; color = Color.parseColor("#6EE7B7"); alpha = 55
+                }
+                canvas.drawCircle(width * 0.88f, height * 0.48f, width * 0.42f, arc)
+                canvas.drawCircle(width * 0.16f, height * 0.84f, width * 0.28f, arc)
+            }
             "dots" -> {
                 val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = accent

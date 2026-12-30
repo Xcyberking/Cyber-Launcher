@@ -8,6 +8,7 @@ import com.cyberos.launcher.core.db.CustomThemeEntity
 import com.cyberos.launcher.core.db.CyberLauncherDatabase
 import com.cyberos.launcher.core.db.FolderEntity
 import com.cyberos.launcher.core.db.HomeItemEntity
+import com.cyberos.launcher.core.db.PinnedShortcutEntity
 import com.cyberos.launcher.core.db.QuickNoteEntity
 import com.cyberos.launcher.core.model.LauncherSettings
 import com.cyberos.launcher.core.prefs.LauncherPreferencesRepository
@@ -28,7 +29,8 @@ data class CyberBackupPayload(
     val appOverrides: List<AppOverrideEntity> = emptyList(),
     val customCategories: List<CustomCategoryEntity> = emptyList(),
     val customThemes: List<CustomThemeEntity> = emptyList(),
-    val quickNotes: List<QuickNoteEntity> = emptyList()
+    val quickNotes: List<QuickNoteEntity> = emptyList(),
+    val pinnedShortcuts: List<PinnedShortcutEntity> = emptyList()
 )
 
 class BackupManager(
@@ -51,9 +53,10 @@ class BackupManager(
         val categories = database.customCategoryDao().getAll()
         val themes = database.customThemeDao().getAll()
         val notes = database.quickNoteDao().getAll()
+        val shortcuts = database.pinnedShortcutDao().getAll()
 
         CyberBackupPayload(
-            version = 1,
+            version = 2,
             exportedAt = System.currentTimeMillis(),
             settings = settings,
             homeItems = items,
@@ -61,7 +64,8 @@ class BackupManager(
             appOverrides = overrides,
             customCategories = categories,
             customThemes = themes,
-            quickNotes = notes
+            quickNotes = notes,
+            pinnedShortcuts = shortcuts
         )
     }
 
@@ -98,8 +102,10 @@ class BackupManager(
             database.customCategoryDao().deleteAll()
             database.customThemeDao().deleteAll()
             database.quickNoteDao().deleteAll()
+            database.pinnedShortcutDao().deleteAll()
 
             if (payload.folders.isNotEmpty()) database.folderDao().insertAll(payload.folders)
+            if (payload.pinnedShortcuts.isNotEmpty()) database.pinnedShortcutDao().insertAll(payload.pinnedShortcuts)
             if (payload.homeItems.isNotEmpty()) database.homeItemDao().insertAll(payload.homeItems)
             if (payload.appOverrides.isNotEmpty()) database.appOverrideDao().upsertAll(payload.appOverrides)
             if (payload.customCategories.isNotEmpty()) database.customCategoryDao().insertAll(payload.customCategories)

@@ -76,6 +76,8 @@ import com.cyberos.launcher.core.ui.ColorUtils
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -100,8 +102,12 @@ fun CyberBuiltInWidgetCard(
     style: WidgetStyleConfig,
     fontFamily: FontFamily = FontFamily.SansSerif,
     notePreview: String = "",
+    countdownTitle: String = "Birthday",
+    countdownDateIso: String = "2027-04-25",
+    activeNotificationCount: Int = 0,
     onSearchClick: () -> Unit = {},
     onNoteClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onToggleTorch: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -124,11 +130,16 @@ fun CyberBuiltInWidgetCard(
     ) {
         when (type) {
             BuiltInWidgetType.DIGITAL_CLOCK -> DigitalClockWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.STACKED_CLOCK -> StackedClockWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.ANALOG_CLOCK -> AnalogClockWidgetContent(accent, textColor)
+            BuiltInWidgetType.TODAY_LEFT -> TodayLeftWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.COUNTDOWN -> CountdownWidgetContent(countdownTitle, countdownDateIso, accent, textColor, fontFamily)
+            BuiltInWidgetType.STEP_COUNTER -> StepCounterWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.WEATHER -> WeatherWidgetContent(style, accent, textColor, fontFamily)
             BuiltInWidgetType.CALENDAR -> CalendarWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.BATTERY -> BatteryWidgetContent(accent, textColor, fontFamily)
             BuiltInWidgetType.MUSIC -> MusicWidgetContent(accent, textColor, fontFamily)
+            BuiltInWidgetType.NOTIFICATIONS_BAR -> NotificationsBarWidgetContent(activeNotificationCount, accent, textColor, fontFamily, onNotificationsClick)
             BuiltInWidgetType.PHOTO -> PhotoWidgetContent(style, accent, textColor)
             BuiltInWidgetType.NOTES -> NotesWidgetContent(notePreview, accent, textColor, fontFamily, onNoteClick)
             BuiltInWidgetType.SEARCH -> SearchWidgetContent(accent, textColor, fontFamily, onSearchClick)
@@ -802,6 +813,215 @@ private fun QuickShortcutsWidgetContent(
             SystemActionsHelper.openCamera(context)
         }
         ShortcutCircle(Icons.Rounded.Settings, "OS", accent, textColor, onOpenSettings)
+    }
+}
+
+@Composable
+private fun StackedClockWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val now = rememberNowMillis(1000L)
+    val date = remember(now) { Date(now) }
+    val hh = SimpleDateFormat("HH", Locale.getDefault()).format(date)
+    val mm = SimpleDateFormat("mm", Locale.getDefault()).format(date)
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = hh,
+            color = textColor,
+            fontSize = 46.sp,
+            fontWeight = FontWeight.Black,
+            fontFamily = fontFamily,
+            lineHeight = 46.sp
+        )
+        Text(
+            text = mm,
+            color = accent,
+            fontSize = 46.sp,
+            fontWeight = FontWeight.Black,
+            fontFamily = fontFamily,
+            lineHeight = 46.sp
+        )
+    }
+}
+
+@Composable
+private fun TodayLeftWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val now = rememberNowMillis(1000L)
+    val cal = remember(now) { Calendar.getInstance().apply { timeInMillis = now } }
+    val secsElapsed = cal.get(Calendar.HOUR_OF_DAY) * 3600 + cal.get(Calendar.MINUTE) * 60 + cal.get(Calendar.SECOND)
+    val secsTotal = 86_400
+    val secsLeft = (secsTotal - secsElapsed).coerceAtLeast(0)
+    val progressLeft = secsLeft.toFloat() / secsTotal.toFloat()
+    val hLeft = secsLeft / 3600
+    val mLeft = (secsLeft % 3600) / 60
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("TODAY LEFT", color = textColor.copy(alpha = 0.65f), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily, letterSpacing = 1.sp)
+        Spacer(Modifier.height(6.dp))
+        Box(modifier = Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val stroke = 8f
+                drawArc(
+                    color = textColor.copy(alpha = 0.14f),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke)
+                )
+                drawArc(
+                    color = accent,
+                    startAngle = -90f,
+                    sweepAngle = progressLeft * 360f,
+                    useCenter = false,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke)
+                )
+            }
+            Text("${hLeft}H", color = textColor, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text("${mLeft.toString().padStart(2, '0')}m left", color = accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontFamily)
+    }
+}
+
+@Composable
+private fun CountdownWidgetContent(
+    title: String,
+    targetIso: String,
+    accent: Color,
+    textColor: Color,
+    fontFamily: FontFamily
+) {
+    val daysLeft = remember(targetIso) {
+        runCatching {
+            val target = LocalDate.parse(targetIso.trim())
+            val today = LocalDate.now()
+            val diff = ChronoUnit.DAYS.between(today, target)
+            if (diff < 0) ChronoUnit.DAYS.between(today, target.plusYears(1)) else diff
+        }.getOrDefault(0L)
+    }
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(accent.copy(alpha = 0.22f))
+                .padding(horizontal = 8.dp, vertical = 3.dp)
+        ) {
+            Text(title.ifBlank { "Event" }.uppercase(), color = accent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily)
+        }
+        Column {
+            Text(
+                text = daysLeft.toString().padStart(2, '0'),
+                color = textColor,
+                fontSize = 40.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = fontFamily,
+                lineHeight = 40.sp
+            )
+            Text("DAYS LEFT • $targetIso", color = textColor.copy(alpha = 0.65f), fontSize = 9.5.sp, fontFamily = fontFamily, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun StepCounterWidgetContent(accent: Color, textColor: Color, fontFamily: FontFamily) {
+    val context = LocalContext.current
+    var steps by remember { mutableStateOf(0) }
+    val hasSensor = remember {
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+        sm?.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER) != null
+    }
+
+    androidx.compose.runtime.DisposableEffect(hasSensor) {
+        if (!hasSensor) return@DisposableEffect onDispose {}
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+        val sensor = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER)
+        val listener = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(event: android.hardware.SensorEvent?) {
+                event?.values?.firstOrNull()?.let { steps = it.toInt() }
+            }
+            override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) = Unit
+        }
+        runCatching {
+            if (sensor != null) sm.registerListener(listener, sensor, android.hardware.SensorManager.SENSOR_DELAY_UI)
+        }
+        onDispose {
+            runCatching { sm?.unregisterListener(listener) }
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("STEPS", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily, letterSpacing = 1.4.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = steps.toString().padStart(5, '0'),
+            color = textColor,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = fontFamily
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = if (hasSensor) "Hardware sensor" else "Sensor unavailable",
+            color = textColor.copy(alpha = 0.6f),
+            fontSize = 9.5.sp,
+            fontFamily = fontFamily
+        )
+    }
+}
+
+@Composable
+private fun NotificationsBarWidgetContent(
+    count: Int,
+    accent: Color,
+    textColor: Color,
+    fontFamily: FontFamily,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = if (count > 0) "$count active notifications" else "No active notifications",
+            color = textColor,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = fontFamily
+        )
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(if (count > 0) Color(0xFFEF4444) else accent.copy(alpha = 0.25f))
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = if (count > 99) "99+" else count.toString(),
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = fontFamily
+            )
+        }
     }
 }
 

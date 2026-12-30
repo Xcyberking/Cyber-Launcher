@@ -17,6 +17,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
@@ -29,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -37,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cyberos.launcher.core.model.AppInfo
+import com.cyberos.launcher.core.model.BuiltInIconPackStyle
 import com.cyberos.launcher.core.model.IconShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -237,7 +242,9 @@ fun CyberAppIcon(
     iconShape: IconShape,
     iconPackManager: IconPackManager? = null,
     iconPackPackage: String = "",
+    builtInStyle: BuiltInIconPackStyle = BuiltInIconPackStyle.IOS_DARK_GLASS,
     customIconPath: String? = null,
+    badgeCount: Int = 0,
     accentColor: Color = Color(0xFF2563EB),
     modifier: Modifier = Modifier
 ) {
@@ -250,32 +257,144 @@ fun CyberAppIcon(
         }
     }
 
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFF141B29), Color(0xFF0A0F1A))
+    val backgroundBrush = remember(builtInStyle, accentColor) {
+        when (builtInStyle) {
+            BuiltInIconPackStyle.IOS_DARK_GLASS -> Brush.verticalGradient(
+                listOf(Color(0xFF262A33), Color(0xFF101216), Color(0xFF07080A))
+            )
+            BuiltInIconPackStyle.RAINBOW_DARK -> Brush.linearGradient(
+                listOf(Color(0xFF111114), Color(0xFF050507))
+            )
+            BuiltInIconPackStyle.MONOCHROME -> Brush.verticalGradient(
+                listOf(Color(0xFF1F2229), Color(0xFF0D0F12))
+            )
+            BuiltInIconPackStyle.PASTEL_GLASS -> Brush.linearGradient(
+                listOf(Color(0xFFE0E7FF), Color(0xFFF5F3FF))
+            )
+            BuiltInIconPackStyle.SAGE_MINT -> Brush.linearGradient(
+                listOf(Color(0xFF1B2B22), Color(0xFF0F1914))
+            )
+            BuiltInIconPackStyle.NEON_CYBER -> Brush.linearGradient(
+                listOf(Color(0xFF06152D), Color(0xFF020612))
+            )
+            BuiltInIconPackStyle.SYSTEM -> Brush.linearGradient(
+                listOf(Color(0xFF141B29), Color(0xFF0A0F1A))
+            )
+        }
+    }
+
+    val borderBrush = remember(builtInStyle, accentColor) {
+        when (builtInStyle) {
+            BuiltInIconPackStyle.RAINBOW_DARK -> Brush.sweepGradient(
+                listOf(
+                    Color(0xFFFF4D6D),
+                    Color(0xFFFFA500),
+                    Color(0xFFFACC15),
+                    Color(0xFF22C55E),
+                    Color(0xFF38BDF8),
+                    Color(0xFF6366F1),
+                    Color(0xFFD946EF),
+                    Color(0xFFFF4D6D)
                 )
             )
-            .border(0.5.dp, Color.White.copy(alpha = 0.08f), shape),
-        contentAlignment = Alignment.Center
-    ) {
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = app.displayLabel,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+            BuiltInIconPackStyle.IOS_DARK_GLASS -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f))
             )
-        } else {
-            Text(
-                text = app.displayLabel.take(2).uppercase(),
-                color = accentColor,
-                fontWeight = FontWeight.Bold,
-                fontSize = (size.value * 0.34f).sp
+            BuiltInIconPackStyle.NEON_CYBER -> Brush.linearGradient(
+                listOf(accentColor, Color(0xFF38BDF8), accentColor.copy(alpha = 0.4f))
             )
+            BuiltInIconPackStyle.SAGE_MINT -> Brush.verticalGradient(
+                listOf(Color(0xFF86EFAC).copy(alpha = 0.55f), Color(0xFF3F624D).copy(alpha = 0.35f))
+            )
+            BuiltInIconPackStyle.PASTEL_GLASS -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.9f), Color(0xFF818CF8).copy(alpha = 0.4f))
+            )
+            BuiltInIconPackStyle.MONOCHROME -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f))
+            )
+            BuiltInIconPackStyle.SYSTEM -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)
+            )
+        }
+    }
+
+    val colorFilter = remember(builtInStyle) {
+        when (builtInStyle) {
+            BuiltInIconPackStyle.MONOCHROME -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+            BuiltInIconPackStyle.IOS_DARK_GLASS -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.88f) })
+            else -> null
+        }
+    }
+
+    val borderWidth = when (builtInStyle) {
+        BuiltInIconPackStyle.RAINBOW_DARK -> 2.dp
+        BuiltInIconPackStyle.NEON_CYBER -> 1.5.dp
+        BuiltInIconPackStyle.IOS_DARK_GLASS, BuiltInIconPackStyle.SAGE_MINT -> 1.dp
+        else -> 0.75.dp
+    }
+
+    val innerPadding = when {
+        customIconPath != null || iconPackPackage.isNotBlank() -> 0.dp
+        builtInStyle == BuiltInIconPackStyle.SYSTEM -> 0.dp
+        builtInStyle == BuiltInIconPackStyle.IOS_DARK_GLASS ||
+            builtInStyle == BuiltInIconPackStyle.RAINBOW_DARK ||
+            builtInStyle == BuiltInIconPackStyle.NEON_CYBER ||
+            builtInStyle == BuiltInIconPackStyle.SAGE_MINT -> (size * 0.14f)
+        builtInStyle == BuiltInIconPackStyle.PASTEL_GLASS -> (size * 0.12f)
+        else -> (size * 0.10f)
+    }
+
+    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(shape)
+                .background(backgroundBrush)
+                .border(borderWidth, borderBrush, shape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = app.displayLabel,
+                    contentScale = ContentScale.Crop,
+                    colorFilter = colorFilter,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .clip(if (innerPadding > 0.dp) RoundedCornerShape(percent = 24) else shape)
+                )
+            } else {
+                Text(
+                    text = app.displayLabel.take(2).uppercase(),
+                    color = accentColor,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = (size.value * 0.34f).sp
+                )
+            }
+        }
+
+        // Live Red Notification Badge Pill (iOS / Cyber style)
+        if (badgeCount > 0) {
+            val badgeText = if (badgeCount > 99) "99+" else badgeCount.toString()
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 5.dp, y = (-4).dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFEF4444))
+                    .border(1.2.dp, Color(0xFF0A0A0D), CircleShape)
+                    .padding(horizontal = if (badgeText.length > 1) 5.dp else 4.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = badgeText,
+                    color = Color.White,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 11.sp
+                )
+            }
         }
     }
 }

@@ -51,18 +51,53 @@ data class AppShortcutInfo(
 enum class HomeItemType {
     APP,
     FOLDER,
+    SHORTCUT,
     BUILTIN_WIDGET,
     APP_WIDGET
 }
 
 @Serializable
+enum class BuiltInIconPackStyle(val label: String, val subtitle: String) {
+    SYSTEM("System Default", "Original app icons with custom shape"),
+    IOS_DARK_GLASS("iOS Dark Glass", "Deep obsidian glass tiles with subtle rim"),
+    RAINBOW_DARK("Dark Rainbow", "AMOLED dark icons with vivid rainbow borders"),
+    MONOCHROME("Minimal Mono", "Clean grayscale monochrome aesthetic"),
+    PASTEL_GLASS("Pastel Glass", "Soft periwinkle & lavender frosted glass"),
+    SAGE_MINT("Sage Mint", "Calm botanical sage green & mint tint"),
+    NEON_CYBER("Cyber Neon", "Glowing electric blue rim on pure black")
+}
+
+@Serializable
+enum class KeyboardThemeStyle(val label: String) {
+    AMOLED_BLUE("AMOLED Blue"),
+    RAINBOW_DARK("Dark Rainbow"),
+    IOS_DARK("iOS Dark Glass"),
+    SAGE_MINT("Sage Mint"),
+    LIGHT_CLEAN("Pure White")
+}
+
+data class ActiveNotificationItem(
+    val key: String,
+    val packageName: String,
+    val appName: String,
+    val title: String,
+    val text: String,
+    val postTime: Long
+)
+
+@Serializable
 enum class BuiltInWidgetType(val title: String, val defaultSpanX: Int, val defaultSpanY: Int, val description: String) {
     DIGITAL_CLOCK("Digital Clock", 4, 2, "Minimal dot-matrix & geometric clock with date"),
+    STACKED_CLOCK("Stacked Clock", 2, 2, "Bold vertical two-line HH / MM clock card"),
     ANALOG_CLOCK("Analog Clock", 2, 2, "Classic precision canvas analog dial"),
+    TODAY_LEFT("Today Left", 2, 2, "Live circular ring counting hours left today"),
+    COUNTDOWN("Countdown", 2, 2, "Birthday or event days-left tracker"),
+    STEP_COUNTER("Steps Tracker", 2, 2, "Hardware step counter sensor card"),
     WEATHER("Weather Card", 4, 2, "Offline-ready weather status & city card"),
     CALENDAR("Calendar", 4, 2, "Date overview and compact monthly calendar"),
     BATTERY("Battery Gauge", 2, 2, "Live battery level, temperature & charging state"),
     MUSIC("Music Player", 4, 2, "Media playback controls & active session"),
+    NOTIFICATIONS_BAR("Notifications", 4, 1, "Live active notification counter pill"),
     PHOTO("Photo Frame", 2, 2, "Custom gallery photo with rounded styling"),
     NOTES("Quick Notes", 4, 2, "Editable notes stored locally with Room"),
     SEARCH("Cyber Search", 4, 1, "Fast app search & web query pill"),
@@ -222,7 +257,13 @@ data class LauncherSettings(
     // Icons
     val iconShape: IconShape = IconShape.SQUIRCLE,
     val iconPackPackage: String = "",
+    val builtInIconPack: BuiltInIconPackStyle = BuiltInIconPackStyle.IOS_DARK_GLASS,
     val iconScale: Float = 1.0f,
+    val showNotificationBadges: Boolean = true,
+    val enableDynamicIslandPill: Boolean = true,
+    val keyboardTheme: KeyboardThemeStyle = KeyboardThemeStyle.AMOLED_BLUE,
+    val countdownTitle: String = "Birthday",
+    val countdownTargetDate: String = "2027-04-25",
 
     // Fonts
     val fontPreset: FontPreset = FontPreset.CYBER_SANS,

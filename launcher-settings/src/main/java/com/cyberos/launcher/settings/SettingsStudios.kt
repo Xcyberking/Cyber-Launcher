@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import com.cyberos.launcher.core.apps.AppRepository
 import com.cyberos.launcher.core.db.CyberLauncherDatabase
 import com.cyberos.launcher.core.db.HomeItemEntity
+import com.cyberos.launcher.core.model.BuiltInIconPackStyle
 import com.cyberos.launcher.core.model.BuiltInWidgetType
 import com.cyberos.launcher.core.model.ClockStyle
 import com.cyberos.launcher.core.model.CyberThemeConfig
@@ -347,7 +348,54 @@ fun IconStudioScreen(
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item { StudioTopBar("Icon Studio", "Icon packs, shapes, sizes & gallery overrides", onBack) }
+        item { StudioTopBar("Icon Studio", "Dark iOS, Rainbow, shapes, packs & badges", onBack) }
+        item {
+            CyberSectionCard("Built-In Icon Packs") {
+                BuiltInIconPackStyle.entries.forEach { packStyle ->
+                    val selected = settings.builtInIconPack == packStyle && settings.iconPackPackage.isBlank()
+                    val previewApp = apps.firstOrNull()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                scope.launch {
+                                    prefs.updateSettings {
+                                        it.copy(builtInIconPack = packStyle, iconPackPackage = "")
+                                    }
+                                }
+                            }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            if (previewApp != null) {
+                                CyberAppIcon(
+                                    app = previewApp,
+                                    size = 44.dp,
+                                    iconShape = settings.iconShape,
+                                    iconPackManager = iconPackManager,
+                                    builtInStyle = packStyle,
+                                    badgeCount = if (settings.showNotificationBadges && packStyle == BuiltInIconPackStyle.IOS_DARK_GLASS) 3 else 0
+                                )
+                                Spacer(Modifier.width(12.dp))
+                            }
+                            Column {
+                                Text(packStyle.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(packStyle.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            }
+                        }
+                        if (selected) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                SettingsToggleRow(
+                    title = "Live Notification Badges",
+                    subtitle = "Show red unread counters on app icons",
+                    checked = settings.showNotificationBadges,
+                    onCheckedChange = { c -> scope.launch { prefs.updateSettings { it.copy(showNotificationBadges = c) } } }
+                )
+            }
+        }
         item {
             CyberSectionCard("Icon Shape & Size") {
                 SettingsChipRow(
@@ -450,6 +498,7 @@ fun IconStudioScreen(
                             iconShape = settings.iconShape,
                             iconPackManager = iconPackManager,
                             iconPackPackage = settings.iconPackPackage,
+                            builtInStyle = settings.builtInIconPack,
                             customIconPath = customIconPaths[app.componentKey]
                         )
                         Spacer(Modifier.width(12.dp))

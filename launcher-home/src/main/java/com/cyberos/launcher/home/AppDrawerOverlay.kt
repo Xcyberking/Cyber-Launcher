@@ -80,6 +80,7 @@ fun AppDrawerOverlay(
     settings: LauncherSettings,
     fontFamily: FontFamily,
     iconPackManager: IconPackManager,
+    badgeCounts: Map<String, Int> = emptyMap(),
     onDismiss: () -> Unit,
     onLaunchApp: (AppInfo) -> Unit,
     onAppLongPress: (AppInfo) -> Unit,
@@ -336,7 +337,9 @@ fun AppDrawerOverlay(
                             iconShape = settings.iconShape,
                             iconPackManager = iconPackManager,
                             iconPackPackage = settings.iconPackPackage,
+                            builtInStyle = settings.builtInIconPack,
                             customIconPath = customIconPaths[app.componentKey],
+                            badgeCount = if (settings.showNotificationBadges) badgeCounts[app.packageName] ?: 0 else 0,
                             accentColor = accent
                         )
                         if (settings.drawerShowLabels) {

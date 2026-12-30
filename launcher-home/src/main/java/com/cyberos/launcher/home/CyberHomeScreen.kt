@@ -1,6 +1,13 @@
 package com.cyberos.launcher.home
 
+import android.graphics.BitmapFactory
 import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import com.cyberos.launcher.core.db.PinnedShortcutEntity
+import com.cyberos.launcher.core.shortcuts.PinnedShortcutHelper
+import com.cyberos.launcher.gestures.CyberNotificationListenerService
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -153,6 +160,10 @@ fun CyberHomeScreen(
     val overrides by database.appOverrideDao().observeAll().collectAsState(initial = emptyList())
     val customCategories by database.customCategoryDao().observeAll().collectAsState(initial = emptyList())
     val notes by database.quickNoteDao().observeAll().collectAsState(initial = emptyList())
+    val pinnedShortcuts by database.pinnedShortcutDao().observeAll().collectAsState(initial = emptyList())
+    val badgeCounts by CyberNotificationListenerService.badgeCounts.collectAsState()
+    val activeNotifications by CyberNotificationListenerService.notifications.collectAsState()
+    var controlCenterTab by remember { mutableStateOf(0) }
 
     val customIconPaths = remember(overrides) {
         overrides.mapNotNull { ov -> ov.customIconPath?.let { ov.componentKey to it } }.toMap()
@@ -160,6 +171,7 @@ fun CyberHomeScreen(
     val appByKey = remember(apps) { apps.associateBy { it.componentKey } }
     val appByPkg = remember(apps) { apps.associateBy { it.packageName } }
     val folderById = remember(folders) { folders.associateBy { it.id } }
+    val shortcutById = remember(pinnedShortcuts) { pinnedShortcuts.associateBy { it.id } }
 
     var showDrawer by remember { mutableStateOf(false) }
     var showEditMode by remember { mutableStateOf(false) }
@@ -244,7 +256,15 @@ fun CyberHomeScreen(
                     fontFamily = fontFamily,
                     deviceMetricsProvider = deviceMetricsProvider,
                     isEditMode = showEditMode,
-                    onOpenControlCenter = { showControlCenter = true },
+                    notificationCount = if (settings.enableDynamicIslandPill) activeNotifications.size else 0,
+                    onOpenNotifications = {
+                        controlCenterTab = 1
+                        showControlCenter = true
+                    },
+                    onOpenControlCenter = {
+                        controlCenterTab = 0
+                        showControlCenter = true
+                    },
                     onExitEditMode = { showEditMode = false }
                 )
             }
@@ -323,6 +343,7 @@ fun CyberHomeScreen(
                                             fontFamily = fontFamily,
                                             iconPackManager = iconPackManager,
                                             customIconPath = customIconPaths[app.componentKey],
+                                            badgeCount = if (settings.showNotificationBadges) badgeCounts[app.packageName] ?: 0 else 0,
                                             accent = accent,
                                             isEditMode = showEditMode,
                                             onClick = {
@@ -336,6 +357,24 @@ fun CyberHomeScreen(
                                                 selectedHomeItemForMenu = item
                                                 selectedAppForMenu = app
                                             }
+                                        )
+                                    }
+                                }
+
+                                HomeItemType.SHORTCUT.name -> {
+                                    val shortcut = item.pinnedShortcutId?.let { shortcutById[it] }
+                                    if (shortcut != null) {
+                                        PinnedShortcutTile(
+                                            shortcut = shortcut,
+                                            settings = settings,
+                                            fontFamily = fontFamily,
+                                            accent = accent,
+                                            isEditMode = showEditMode,
+                                            onClick = {
+                                                if (showEditMode) selectedHomeItemForMenu = item
+                                                else PinnedShortcutHelper.launchShortcut(context, shortcut)
+                                            },
+                                            onLongClick = { selectedHomeItemForMenu = item }
                                         )
                                     }
                                 }
@@ -381,8 +420,15 @@ fun CyberHomeScreen(
                                                 style = style,
                                                 fontFamily = widgetFontFamily,
                                                 notePreview = notePreview,
+                                                countdownTitle = settings.countdownTitle,
+                                                countdownDateIso = settings.countdownTargetDate,
+                                                activeNotificationCount = activeNotifications.size,
                                                 onSearchClick = { showDrawer = true },
                                                 onNoteClick = { editNoteTarget = item },
+                                                onNotificationsClick = {
+                                                    controlCenterTab = 1
+                                                    showControlCenter = true
+                                                },
                                                 onOpenSettings = { onOpenSettingsRoute("dashboard") },
                                                 onToggleTorch = {
                                                     deviceMetricsProvider.toggleFlashlight()
@@ -496,6 +542,7 @@ fun CyberHomeScreen(
                     fontFamily = fontFamily,
                     iconPackManager = iconPackManager,
                     customIconPaths = customIconPaths,
+                    badgeCounts = badgeCounts,
                     accent = accent,
                     onLaunchApp = { app ->
                         scope.launch { appRepository.launchApp(app, settings.appOpenAnimation) }
@@ -518,6 +565,7 @@ fun CyberHomeScreen(
             settings = settings,
             fontFamily = fontFamily,
             iconPackManager = iconPackManager,
+            badgeCounts = badgeCounts,
             onDismiss = { showDrawer = false },
             onLaunchApp = { app ->
                 scope.launch { appRepository.launchApp(app, settings.appOpenAnimation) }
@@ -539,6 +587,7 @@ fun CyberHomeScreen(
             accentColor = accent,
             fontFamily = fontFamily,
             deviceMetricsProvider = deviceMetricsProvider,
+            initialTab = controlCenterTab,
             onDismiss = { showControlCenter = false },
             onOpenSettings = { onOpenSettingsRoute("control_center") }
         )
@@ -948,6 +997,8 @@ private fun StatusHeaderBar(
     fontFamily: FontFamily,
     deviceMetricsProvider: DeviceMetricsProvider,
     isEditMode: Boolean,
+    notificationCount: Int = 0,
+    onOpenNotifications: () -> Unit = {},
     onOpenControlCenter: () -> Unit,
     onExitEditMode: () -> Unit
 ) {
@@ -971,6 +1022,28 @@ private fun StatusHeaderBar(
                 fontFamily = fontFamily,
                 letterSpacing = 1.2.sp
             )
+        }
+        // Subtle Dynamic Island Notification Pill
+        if (!isEditMode && notificationCount > 0) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xE605070B))
+                    .border(0.8.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                    .clickable(onClick = onOpenNotifications)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFEF4444)))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "$notificationCount alert${if (notificationCount > 1) "s" else ""}",
+                    color = Color.White,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = fontFamily
+                )
+            }
         }
         if (isEditMode) {
             TextButton(onClick = onExitEditMode) {
@@ -998,12 +1071,69 @@ private fun StatusHeaderBar(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
+private fun PinnedShortcutTile(
+    shortcut: PinnedShortcutEntity,
+    settings: LauncherSettings,
+    fontFamily: FontFamily,
+    accent: Color,
+    isEditMode: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    val bmp = remember(shortcut.iconPath) {
+        if (shortcut.iconPath.isNotBlank()) runCatching { BitmapFactory.decodeFile(shortcut.iconPath) }.getOrNull()
+        else null
+    }
+    val shape = remember(settings.iconShape) { IconPackManager.shapeFor(settings.iconShape) }
+    val size = (settings.iconSizeDp * settings.iconScale).coerceIn(38f, 68f).dp
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(16.dp))
+            .then(if (isEditMode) Modifier.border(0.75.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(16.dp)) else Modifier)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(shape)
+                .background(Color(0xFF141822))
+                .border(1.dp, accent.copy(alpha = 0.45f), shape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (bmp != null) {
+                Image(bmp.asImageBitmap(), shortcut.label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                Text(shortcut.label.take(2).uppercase(), color = accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+        }
+        if (settings.showLabels) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = shortcut.label,
+                color = Color.White,
+                fontSize = (11f * settings.fontSizeScale).sp,
+                fontFamily = fontFamily,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
 private fun HomeAppTile(
     app: AppInfo,
     settings: LauncherSettings,
     fontFamily: FontFamily,
     iconPackManager: IconPackManager,
     customIconPath: String?,
+    badgeCount: Int = 0,
     accent: Color,
     isEditMode: Boolean,
     onClick: () -> Unit,
@@ -1025,7 +1155,9 @@ private fun HomeAppTile(
             iconShape = settings.iconShape,
             iconPackManager = iconPackManager,
             iconPackPackage = settings.iconPackPackage,
+            builtInStyle = settings.builtInIconPack,
             customIconPath = customIconPath,
+            badgeCount = badgeCount,
             accentColor = accent
         )
         if (settings.showLabels) {
@@ -1057,7 +1189,7 @@ private fun HomeFolderTile(
     onLongClick: () -> Unit
 ) {
     val members = remember(folder.memberKeysJson, appByKey) {
-        parseStringList(folder.memberKeysJson).mapNotNull { appByKey[it] }.take(4)
+        parseStringList(folder.memberKeysJson).mapNotNull { appByKey[it] }.take(9)
     }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1069,26 +1201,27 @@ private fun HomeFolderTile(
     ) {
         Box(
             modifier = Modifier
-                .size((settings.iconSizeDp * settings.iconScale).coerceIn(42f, 64f).dp)
+                .size((settings.iconSizeDp * settings.iconScale).coerceIn(44f, 68f).dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xBB111827))
-                .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
-                .padding(6.dp),
+                .background(Color(0x991C1F26))
+                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
+                .padding(5.dp),
             contentAlignment = Alignment.Center
         ) {
             if (members.isEmpty()) {
                 Icon(Icons.Rounded.Folder, contentDescription = null, tint = accent, modifier = Modifier.size(26.dp))
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    members.chunked(2).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    members.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             row.forEach { app ->
                                 CyberAppIcon(
                                     app = app,
-                                    size = 18.dp,
+                                    size = 13.dp,
                                     iconShape = settings.iconShape,
                                     iconPackManager = iconPackManager,
                                     iconPackPackage = settings.iconPackPackage,
+                                    builtInStyle = settings.builtInIconPack,
                                     customIconPath = customIconPaths[app.componentKey],
                                     accentColor = accent
                                 )
@@ -1122,6 +1255,7 @@ private fun HomeDockBar(
     fontFamily: FontFamily,
     iconPackManager: IconPackManager,
     customIconPaths: Map<String, String>,
+    badgeCounts: Map<String, Int> = emptyMap(),
     accent: Color,
     onLaunchApp: (AppInfo) -> Unit,
     onLongPressApp: (HomeItemEntity, AppInfo) -> Unit,
@@ -1158,7 +1292,9 @@ private fun HomeDockBar(
                         iconShape = settings.iconShape,
                         iconPackManager = iconPackManager,
                         iconPackPackage = settings.iconPackPackage,
+                        builtInStyle = settings.builtInIconPack,
                         customIconPath = customIconPaths[app.componentKey],
+                        badgeCount = if (settings.showNotificationBadges) badgeCounts[app.packageName] ?: 0 else 0,
                         accentColor = accent
                     )
                 }

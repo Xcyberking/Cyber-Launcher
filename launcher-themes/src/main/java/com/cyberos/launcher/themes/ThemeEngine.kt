@@ -157,8 +157,99 @@ object ThemeCatalog {
         gradientEndHex = "#0A1931"
     )
 
+    val iosDarkGlass = CyberThemeConfig(
+        id = "ios_dark_glass",
+        name = "iOS Dark Glass",
+        mode = ThemeMode.DARK,
+        primaryHex = "#3B82F6",
+        secondaryHex = "#EF4444",
+        backgroundHex = "#08090C",
+        surfaceHex = "#12141A",
+        cardHex = "#1A1D24",
+        onBackgroundHex = "#FFFFFF",
+        onSurfaceHex = "#CBD5E1",
+        borderHex = "#2D323E",
+        glassAlpha = 0.72f,
+        isBuiltIn = true,
+        useGradientBackground = true,
+        gradientEndHex = "#1A1D22"
+    )
+
+    val darkRainbow = CyberThemeConfig(
+        id = "dark_rainbow",
+        name = "Dark Rainbow",
+        mode = ThemeMode.AMOLED,
+        primaryHex = "#EC4899",
+        secondaryHex = "#38BDF8",
+        backgroundHex = "#000000",
+        surfaceHex = "#0B0A10",
+        cardHex = "#14121E",
+        onBackgroundHex = "#FFFFFF",
+        onSurfaceHex = "#E2E8F0",
+        borderHex = "#3B2654",
+        glassAlpha = 0.80f,
+        isBuiltIn = true
+    )
+
+    val sageMint = CyberThemeConfig(
+        id = "sage_mint",
+        name = "Sage Mint",
+        mode = ThemeMode.DARK,
+        primaryHex = "#6EE7B7",
+        secondaryHex = "#99B89F",
+        backgroundHex = "#14201A",
+        surfaceHex = "#1E2D24",
+        cardHex = "#293B30",
+        onBackgroundHex = "#F0FDF4",
+        onSurfaceHex = "#BBF7D0",
+        borderHex = "#486855",
+        glassAlpha = 0.76f,
+        isBuiltIn = true,
+        useGradientBackground = true,
+        gradientEndHex = "#0D1510"
+    )
+
+    val periwinklePastel = CyberThemeConfig(
+        id = "periwinkle_pastel",
+        name = "Periwinkle Pastel",
+        mode = ThemeMode.LIGHT,
+        primaryHex = "#6366F1",
+        secondaryHex = "#3B82F6",
+        backgroundHex = "#E8ECFF",
+        surfaceHex = "#F5F3FF",
+        cardHex = "#FFFFFF",
+        onBackgroundHex = "#1E1B4B",
+        onSurfaceHex = "#4338CA",
+        borderHex = "#C7D2FE",
+        glassAlpha = 0.82f,
+        isBuiltIn = true,
+        useGradientBackground = true,
+        gradientEndHex = "#F7E9E2"
+    )
+
+    val cosmicSpace = CyberThemeConfig(
+        id = "cosmic_space",
+        name = "Cosmic Planets",
+        mode = ThemeMode.DARK,
+        primaryHex = "#F97316",
+        secondaryHex = "#14B8A6",
+        backgroundHex = "#16181D",
+        surfaceHex = "#1E2128",
+        cardHex = "#262A33",
+        onBackgroundHex = "#F8FAFC",
+        onSurfaceHex = "#CBD5E1",
+        borderHex = "#3B404C",
+        glassAlpha = 0.82f,
+        isBuiltIn = true
+    )
+
     val builtInThemes: List<CyberThemeConfig> = listOf(
         cyberBlue,
+        iosDarkGlass,
+        darkRainbow,
+        sageMint,
+        periwinklePastel,
+        cosmicSpace,
         amoledPure,
         darkObsidian,
         whiteMinimal,
@@ -174,9 +265,11 @@ object ThemeCatalog {
         "#0EA5E9", // Electric Cyan
         "#6366F1", // Indigo Pulse
         "#8B5CF6", // Ultra Violet
+        "#EC4899", // Rainbow Pink
+        "#F97316", // Cosmic Amber
+        "#6EE7B7", // Sage Mint
         "#10B981", // Emerald Signal
-        "#F59E0B", // Amber Glow
-        "#EF4444", // Crimson Dot
+        "#EF4444", // Crimson Badge
         "#FFFFFF"  // Pure White
     )
 }

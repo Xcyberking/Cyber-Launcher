@@ -11,6 +11,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import android.content.Context
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -31,7 +33,21 @@ data class HomeItemEntity(
     val folderId: Long? = null,
     val builtInWidgetType: String? = null,
     val appWidgetId: Int? = null,
-    val widgetStyleJson: String? = null
+    val widgetStyleJson: String? = null,
+    val pinnedShortcutId: Long? = null
+)
+
+@Serializable
+@Entity(tableName = "pinned_shortcuts")
+data class PinnedShortcutEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val shortcutId: String,
+    val packageName: String,
+    val label: String,
+    val intentUri: String = "",
+    val iconPath: String = "",
+    val isSystemShortcut: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis()
 )
 
 @Serializable
@@ -260,6 +276,33 @@ interface QuickNoteDao {
     suspend fun deleteAll()
 }
 
+@Dao
+interface PinnedShortcutDao {
+    @Query("SELECT * FROM pinned_shortcuts ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<PinnedShortcutEntity>>
+
+    @Query("SELECT * FROM pinned_shortcuts ORDER BY createdAt DESC")
+    suspend fun getAll(): List<PinnedShortcutEntity>
+
+    @Query("SELECT * FROM pinned_shortcuts WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): PinnedShortcutEntity?
+
+    @Query("SELECT * FROM pinned_shortcuts WHERE packageName = :pkg AND shortcutId = :scId LIMIT 1")
+    suspend fun findByShortcutKey(pkg: String, scId: String): PinnedShortcutEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(shortcut: PinnedShortcutEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(shortcuts: List<PinnedShortcutEntity>)
+
+    @Query("DELETE FROM pinned_shortcuts WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM pinned_shortcuts")
+    suspend fun deleteAll()
+}
+
 @Database(
     entities = [
         HomeItemEntity::class,
@@ -268,9 +311,10 @@ interface QuickNoteDao {
         CustomCategoryEntity::class,
         CustomThemeEntity::class,
         WallpaperEntity::class,
-        QuickNoteEntity::class
+        QuickNoteEntity::class,
+        PinnedShortcutEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class CyberLauncherDatabase : RoomDatabase() {
@@ -281,10 +325,31 @@ abstract class CyberLauncherDatabase : RoomDatabase() {
     abstract fun customThemeDao(): CustomThemeDao
     abstract fun wallpaperDao(): WallpaperDao
     abstract fun quickNoteDao(): QuickNoteDao
+    abstract fun pinnedShortcutDao(): PinnedShortcutDao
 
     companion object {
         @Volatile
         private var instance: CyberLauncherDatabase? = null
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE home_items ADD COLUMN pinnedShortcutId INTEGER")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS pinned_shortcuts (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        shortcutId TEXT NOT NULL,
+                        packageName TEXT NOT NULL,
+                        label TEXT NOT NULL,
+                        intentUri TEXT NOT NULL,
+                        iconPath TEXT NOT NULL,
+                        isSystemShortcut INTEGER NOT NULL,
+                        createdAt INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
 
         fun getInstance(context: Context): CyberLauncherDatabase {
             return instance ?: synchronized(this) {
@@ -293,6 +358,7 @@ abstract class CyberLauncherDatabase : RoomDatabase() {
                     CyberLauncherDatabase::class.java,
                     "cyber_os_launcher.db"
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }

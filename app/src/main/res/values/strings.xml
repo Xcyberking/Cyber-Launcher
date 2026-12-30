@@ -5,4 +5,6 @@
     <string name="accessibility_service_description">Optional service used only when you trigger launcher gestures such as double-tap to lock screen, swipe down to expand notifications, or opening the power menu.</string>
     <string name="live_wallpaper_label">CYBER OS Live Horizon</string>
     <string name="live_wallpaper_description">Battery-friendly animated deep AMOLED dot-matrix and cyber blue ambient glow wallpaper.</string>
+    <string name="notification_listener_label">CYBER OS Notification Badges</string>
+    <string name="keyboard_service_label">CYBER OS Keyboard</string>
 </resources>

@@ -1,6 +1,16 @@
 package com.cyberos.launcher.settings
 
+import android.content.Intent
+import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Notifications
+import com.cyberos.launcher.core.model.KeyboardThemeStyle
+import com.cyberos.launcher.core.shortcuts.PinnedShortcutHelper
+import com.cyberos.launcher.gestures.CyberKeyboardService
+import com.cyberos.launcher.gestures.CyberNotificationListenerService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -154,6 +164,15 @@ fun SettingsDashboardHost(
             composable("backup") {
                 BackupRestoreScreen(database, prefs, backOrClose)
             }
+            composable("keyboard") {
+                KeyboardStudioScreen(settings, prefs, backOrClose)
+            }
+            composable("shortcuts") {
+                PinnedShortcutsManagerScreen(database, backOrClose)
+            }
+            composable("notifications") {
+                NotificationSettingsScreen(settings, prefs, backOrClose)
+            }
             composable("about") {
                 AboutCyberOsScreen(deviceMetricsProvider, backOrClose)
             }
@@ -211,8 +230,11 @@ private fun SettingsDashboardMain(
         }
         item {
             CyberSectionCard("Controls & System") {
+                SettingsNavRow(Icons.Rounded.Notifications, "Notifications & Badges", "Live alerts, Dynamic Island pill & badges", "LIVE") { onNavigate("notifications") }
+                SettingsNavRow(Icons.Rounded.Keyboard, "Cyber OS Keyboard", "${settings.keyboardTheme.label} • built-in IME", "NEW") { onNavigate("keyboard") }
+                SettingsNavRow(Icons.Rounded.Link, "Pinned Web Shortcuts", "Chrome / browser shortcuts kept permanently") { onNavigate("shortcuts") }
                 SettingsNavRow(Icons.Rounded.Gesture, "Gestures", "Double-tap lock, swipes & pinch") { onNavigate("gestures") }
-                SettingsNavRow(Icons.Rounded.Tune, "System Control Center", "Wi-Fi, Bluetooth, torch, battery & storage") { onNavigate("control_center") }
+                SettingsNavRow(Icons.Rounded.Tune, "System Control Center", "Wi-Fi, Bluetooth, Call Center, torch & storage") { onNavigate("control_center") }
                 SettingsNavRow(Icons.Rounded.Animation, "Animations", "${settings.animationStyle.label} • speed & reduced motion") { onNavigate("animations") }
                 SettingsNavRow(Icons.Rounded.Security, "Privacy Center", "Hidden apps, biometrics & permissions") { onNavigate("privacy") }
             }
@@ -578,6 +600,136 @@ private fun BackupRestoreScreen(
 }
 
 @Composable
+private fun KeyboardStudioScreen(settings: LauncherSettings, prefs: LauncherPreferencesRepository, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val imeEnabled = remember { CyberKeyboardService.isEnabled(context) }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("Cyber OS Keyboard", "Real built-in Android soft keyboard", onBack) }
+        item {
+            HonestInfoBanner(
+                if (imeEnabled) "CYBER OS Keyboard is ENABLED! Tap 'Switch Active Keyboard' below to start typing with it."
+                else "Enable 'CYBER OS Keyboard' in Android Input Method settings, then select it to type with themed AMOLED, Rainbow, iOS Dark, or Sage Mint keys."
+            )
+        }
+        item {
+            CyberSectionCard("Setup & Activation") {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("1. Enable CYBER OS Keyboard") }
+                    OutlinedButton(
+                        onClick = {
+                            val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                            imm?.showInputMethodPicker()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("2. Switch Active Keyboard") }
+                }
+            }
+        }
+        item {
+            CyberSectionCard("Keyboard Theme") {
+                SettingsChipRow("Style", KeyboardThemeStyle.entries, settings.keyboardTheme, { it.label }) { kt ->
+                    scope.launch { prefs.updateSettings { s -> s.copy(keyboardTheme = kt) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationSettingsScreen(settings: LauncherSettings, prefs: LauncherPreferencesRepository, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val enabled = remember { CyberNotificationListenerService.isEnabled(context) }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("Notifications & Badges", "Unread counters & Dynamic Island pill", onBack) }
+        item {
+            HonestInfoBanner(
+                if (enabled) "Notification Access is ACTIVE. Live badges and the in-launcher Notification Center are working."
+                else "Grant Notification Access so CYBER OS can display real unread badges on app icons and live alerts inside the Control Center."
+            )
+            if (!enabled) {
+                Button(
+                    onClick = { SystemActionsHelper.openNotificationSettings(context) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                ) { Text("Open Notification Access Settings") }
+            }
+        }
+        item {
+            CyberSectionCard("Badges & Header Pill") {
+                SettingsToggleRow("Red Unread Badges on App Icons", checked = settings.showNotificationBadges) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(showNotificationBadges = it) } }
+                }
+                SettingsToggleRow("Dynamic Island Alert Pill", "Shows active alert count in top status bar", settings.enableDynamicIslandPill) {
+                    scope.launch { prefs.updateSettings { s -> s.copy(enableDynamicIslandPill = it) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PinnedShortcutsManagerScreen(database: CyberLauncherDatabase, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val shortcuts by database.pinnedShortcutDao().observeAll().collectAsState(initial = emptyList())
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item { StudioTopBar("Pinned Web Shortcuts", "Saved Chrome & app shortcuts", onBack) }
+        item {
+            HonestInfoBanner(
+                "Whenever you tap 'Add to Home screen' in Chrome or any browser, CYBER OS saves the shortcut permanently in Room storage so it never disappears after updates or restarts."
+            )
+        }
+        item {
+            CyberSectionCard("Saved Shortcuts (${shortcuts.size})") {
+                if (shortcuts.isEmpty()) {
+                    Text(
+                        "No pinned shortcuts saved yet. In Chrome, open any website → ⋮ → Add to Home screen.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                } else {
+                    shortcuts.forEach { sc ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(sc.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(sc.packageName, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            }
+                            TextButton(onClick = { PinnedShortcutHelper.launchShortcut(context, sc) }) { Text("Open") }
+                            androidx.compose.material3.IconButton(onClick = {
+                                scope.launch {
+                                    database.homeItemDao().getAll()
+                                        .filter { it.pinnedShortcutId == sc.id }
+                                        .forEach { database.homeItemDao().delete(it) }
+                                    database.pinnedShortcutDao().deleteById(sc.id)
+                                }
+                            }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Remove", tint = Color(0xFFEF4444))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun AboutCyberOsScreen(deviceMetricsProvider: DeviceMetricsProvider, onBack: () -> Unit) {
     val metrics = remember { deviceMetricsProvider.readMetrics() }
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
@@ -599,7 +751,7 @@ private fun AboutCyberOsScreen(deviceMetricsProvider: DeviceMetricsProvider, onB
                     }
                     Spacer(Modifier.height(12.dp))
                     Text("CYBER OS LAUNCHER", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Version 1.0.0  •  MIT Open Source", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text("Version 2.0.0  •  MIT Open Source", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     Spacer(Modifier.height(6.dp))
                     Text("github.com/Xcyberking/Cyber-Launcher", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                 }

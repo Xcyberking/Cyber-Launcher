@@ -7,6 +7,10 @@
 -keepclassmembers class com.cyberos.launcher.core.db.** { *; }
 -keepclassmembers class com.cyberos.launcher.backup.** { *; }
 
-# Keep Android Accessibility & Wallpaper Services
+# Keep Android Accessibility, Wallpaper, Notification Listener & Keyboard Services
 -keep public class com.cyberos.launcher.gestures.CyberAccessibilityService { *; }
+-keep public class com.cyberos.launcher.gestures.CyberNotificationListenerService { *; }
+-keep public class com.cyberos.launcher.gestures.CyberKeyboardService { *; }
 -keep public class com.cyberos.launcher.wallpapers.CyberLiveWallpaperService { *; }
+-keep public class com.cyberos.launcher.PinShortcutActivity { *; }
+-keep public class com.cyberos.launcher.InstallShortcutReceiver { *; }
