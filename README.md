@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://xcyberking.github.io/Cyber-Launcher/"><img src="https://img.shields.io/badge/Website-Live%20Preview-2563EB?style=for-the-badge" alt="Live Website" /></a>
-  <a href="https://github.com/Xcyberking/Cyber-Launcher/releases/download/v2.0.0/cyber-os-launcher-release.apk"><img src="https://img.shields.io/badge/Download-APK%20v2.0.0-059669?style=for-the-badge" alt="Download Release APK" /></a>
+  <a href="https://github.com/Xcyberking/Cyber-Launcher/releases/download/v3.0.0/cyber-os-launcher-release.apk"><img src="https://img.shields.io/badge/Download-APK%20v3.0.0-059669?style=for-the-badge" alt="Download Release APK" /></a>
   <a href="https://github.com/Xcyberking/Cyber-Launcher/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Xcyberking/Cyber-Launcher/build.yml?style=for-the-badge&label=CI%20Build" alt="Android CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License: MIT" /></a>
 </p>
@@ -14,8 +14,8 @@
 **CYBER OS LAUNCHER** is a modern, open-source, native Android home screen launcher built with **Kotlin**, **Jetpack Compose**, **Material 3**, **Room**, **DataStore**, **WorkManager**, and official Android Launcher / AppWidget APIs.
 
 - **Official Website:** [https://xcyberking.github.io/Cyber-Launcher/](https://xcyberking.github.io/Cyber-Launcher/)
-- **Direct Release APK (v2.0.0):** [cyber-os-launcher-release.apk](https://github.com/Xcyberking/Cyber-Launcher/releases/download/v2.0.0/cyber-os-launcher-release.apk)
-- **All Downloads (APK / Debug / AAB):** [GitHub Releases](https://github.com/Xcyberking/Cyber-Launcher/releases/tag/v2.0.0)
+- **Direct Release APK (v3.0.0):** [cyber-os-launcher-release.apk](https://github.com/Xcyberking/Cyber-Launcher/releases/download/v3.0.0/cyber-os-launcher-release.apk)
+- **All Downloads (APK / Debug / AAB):** [GitHub Releases](https://github.com/Xcyberking/Cyber-Launcher/releases/tag/v3.0.0)
 
 Designed with a minimalist, high-contrast visual identity inspired by clean geometric Android interfaces — **Premium Blue**, **Pure White**, and **Deep AMOLED Black** — without copying any proprietary assets.
 
